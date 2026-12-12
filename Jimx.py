@@ -43,8 +43,12 @@ def get_rsi(prices, period=7):
     rs=avg_gain/avg_loss
     return 100-(100/(1+rs))
 def get_strength(count):
-    mapping = {2:80, 3:81, 4:82, 5:83, 6:84, 7:85, 8:86, 9:87, 10:88, 11:89, 12:90, 13:92, 14:95, 15:99}
-    return mapping.get(count, 0)
+    if count >= 16: return 98
+    if count >= 12: return 96
+    if count == 11: return 92
+    if count == 10: return 88
+    if count >= 2: return 86
+    return 0
 def _analyze_inner(symbol):
     url="https://query1.finance.yahoo.com/v8/finance/chart/"+symbol+"?range=1d&interval=5m"
     req=urllib.request.Request(url, headers={"User-Agent":"Mozilla/5.0"})
@@ -57,57 +61,139 @@ def _analyze_inner(symbol):
     if len(closes)<50: return None
     buy=0
     sell=0
-    e9=ema_calc(closes,9)
-    e21=ema_calc(closes,21)
-    if e9>e21: buy+=1
+    last=closes[-1]
+    if ema_calc(closes,9)>ema_calc(closes,21): buy+=1
     else: sell+=1
     sma50=sum(closes[-50:])/50
-    if closes[-1]>sma50: buy+=1
+    if last>sma50: buy+=1
     else: sell+=1
-    rsi=get_rsi(closes,7)
+    rsi=get_rsi(closes,14)
     if 50<=rsi<=68: buy+=1
     elif 32<=rsi<50: sell+=1
-    macd=ema_calc(closes,6)-ema_calc(closes,13)
-    if macd>0: buy+=1
+    elif rsi>68: sell+=1
+    else: buy+=1
+    if ema_calc(closes,12)-ema_calc(closes,26)>0: buy+=1
     else: sell+=1
-    low5=min(lows[-5:])
-    high5=max(highs[-5:])
-    stoch=100*(closes[-1]-low5)/(high5-low5) if high5!=low5 else 50
-    if stoch>50: buy+=1
+    lo=min(lows[-14:]); hi=max(highs[-14:])
+    st=100*(last-lo)/(hi-lo) if hi!=lo else 50
+    if st>50: buy+=1
     else: sell+=1
-    avg20=sum(closes[-20:])/20
-    if closes[-1]>avg20: buy+=1
-    else: sell+=1
-    wr=100*(high5-closes[-1])/(high5-low5) if high5!=low5 else 50
+    wr=100*(hi-last)/(hi-lo) if hi!=lo else 50
     if wr<50: buy+=1
     else: sell+=1
     sma10=sum(closes[-10:])/10
     std10=(sum([(c-sma10)**2 for c in closes[-10:]])/10)**0.5
-    upper=sma10+2*std10
-    lower=sma10-2*std10
-    if closes[-1]<=lower: buy+=1
-    elif closes[-1]>=upper: sell+=1
-    if closes[-1]>closes[-2]: buy+=1
+    if last<=sma10-2*std10: buy+=1
+    elif last>=sma10+2*std10: sell+=1
+    else:
+        if last>sma10: buy+=1
+        else: sell+=1
+    cci=(last-sma10)/(0.015*std10) if std10!=0 else 0
+    if cci<-100: buy+=1
+    elif cci>100: sell+=1
+    else:
+        if last>sma10: buy+=1
+        else: sell+=1
+    if last>closes[-2]: buy+=1
     else: sell+=1
     vol_avg=sum(volumes[-10:])/10 if volumes else 0
     vol_now=volumes[-1] if volumes else 0
-    if vol_now>vol_avg*1.2:
-        if closes[-1]>closes[-2]: buy+=1
+    if vol_now>vol_avg:
+        if last>closes[-2]: buy+=1
+        else: sell+=1
+    else:
+        if last>closes[-2]: buy+=1
         else: sell+=1
     total_vol=sum(volumes) if volumes else 1
-    vwap=sum([c*v for c,v in zip(closes,volumes)])/total_vol if total_vol else closes[-1]
-    if closes[-1]>vwap: buy+=1
+    vwap=sum([c*v for c,v in zip(closes,volumes)])/total_vol if total_vol else last
+    if last>vwap: buy+=1
     else: sell+=1
-    if closes[-1]>closes[-5]: buy+=1
+    support=min(lows[-20:])
+    if abs(last-support)/last*100<0.05: buy+=1
+    else:
+        if last>support: buy+=1
+        else: sell+=1
+    resistance=max(highs[-20:])
+    if abs(last-resistance)/last*100<0.05: sell+=1
+    else:
+        if last<resistance: sell+=1
+        else: buy+=1
+    if last>closes[-14]: buy+=1
     else: sell+=1
+    if last>min(lows[-5:]): buy+=1
+    else: sell+=1
+    if last>closes[-26]: buy+=1
+    else: sell+=1
+    roc=(last-closes[-12])/closes[-12]*100
+    if roc>0: buy+=1
+    else: sell+=1
+    if vol_now>vol_avg and last>closes[-2]: buy+=1
+    elif vol_now>vol_avg and last<closes[-2]: sell+=1
+    else:
+        if last>closes[-2]: buy+=1
+        else: sell+=1
+    obv=0
+    for i in range(1, min(10, len(closes))):
+        if closes[-i]>closes[-i-1]: obv+=volumes[-i] if i<len(volumes) else 0
+        else: obv-=volumes[-i] if i<len(volumes) else 0
+    if obv>0: buy+=1
+    else: sell+=1
+    atr=sum([highs[i]-lows[i] for i in range(max(0,len(highs)-14),len(highs))])/14 if len(highs)>=14 else 0
+    if atr>0 and last>closes[-2]: buy+=1
+    elif atr>0 and last<closes[-2]: sell+=1
+    else: buy+=1
+    if last>=max(highs[-20:]): buy+=1
+    elif last<=min(lows[-20:]): sell+=1
+    else:
+        if last>sum(closes[-20:])/20: buy+=1
+        else: sell+=1
     if closes[-1]>closes[-2]>closes[-3]: buy+=1
     elif closes[-1]<closes[-2]<closes[-3]: sell+=1
-    if closes[-1]>closes[-5]: buy+=1
+    else:
+        if last>closes[-2]: buy+=1
+        else: sell+=1
+    if closes[-1]>closes[-2] and closes[-2]<closes[-3]: buy+=1
+    elif closes[-1]<closes[-2] and closes[-2]>closes[-3]: sell+=1
+    else:
+        if last>closes[-2]: buy+=1
+        else: sell+=1
+    if last>closes[-5]: buy+=1
     else: sell+=1
-    resistance=max(highs[-20:])
-    support=min(lows[-20:])
-    if abs(closes[-1]-support)/closes[-1]*100<0.05: buy+=1
-    if abs(closes[-1]-resistance)/closes[-1]*100<0.05: sell+=1
+    avg20=sum(closes[-20:])/20
+    if last>avg20: buy+=1
+    else: sell+=1
+    mid=(max(highs[-20:])+min(lows[-20:]))/2
+    if last>mid: buy+=1
+    else: sell+=1
+    sma200=sum(closes[-200:])/200 if len(closes)>=200 else sma50
+    if last>sma200: buy+=1
+    else: sell+=1
+    if ema_calc(closes,50)>ema_calc(closes,200): buy+=1
+    else: sell+=1
+    if rsi>50 and last>closes[-5]: buy+=1
+    elif rsi<50 and last<closes[-5]: sell+=1
+    else:
+        if last>closes[-2]: buy+=1
+        else: sell+=1
+    macd1=ema_calc(closes,12)-ema_calc(closes,26)
+    macd2=ema_calc(closes,6)-ema_calc(closes,13)
+    if macd1>0 and macd2>0: buy+=1
+    elif macd1<0 and macd2<0: sell+=1
+    else:
+        if macd1>0: buy+=1
+        else: sell+=1
+    if st>50 and rsi>50: buy+=1
+    elif st<50 and rsi<50: sell+=1
+    else:
+        if st>50: buy+=1
+        else: sell+=1
+    body=abs(closes[-1]-closes[-2])
+    avg_body=sum([abs(closes[i]-closes[i-1]) for i in range(max(1,len(closes)-10),len(closes))])/10
+    if body>avg_body and last>closes[-2]: buy+=1
+    elif body>avg_body and last<closes[-2]: sell+=1
+    else:
+        if last>closes[-2]: buy+=1
+        else: sell+=1
     if buy>=2 and buy>=sell:
         return ("UP", "BUY", get_strength(buy))
     elif sell>=2 and sell>buy:
@@ -124,12 +210,16 @@ def build_signal_msg(pair_name, trend, direction, strength):
     l1=entry+timedelta(minutes=2)
     l2=entry+timedelta(minutes=4)
     l3=entry+timedelta(minutes=6)
-    if strength>=92:
-        advice="Trade Advice: BIG [Enter Main Entry to Level 3]"
+    if strength>=98:
+        advice="Trade Advice: BIG (Level 1-3)"
+    elif strength>=96:
+        advice="Trade Advice: HIGH (Level 1-3)"
+    elif strength>=92:
+        advice="Trade Advice: NORMAL (Level 1-2)"
     elif strength>=88:
-        advice="Trade Advice: NORMAL [Enter Main Entry to Level 2]"
+        advice="Trade Advice: AVERAGE (Level 1)"
     else:
-        advice="Trade Advice: SMALL ONLY [Enter Main Entry Only - No Martingale]"
+        advice="Trade Advice: SMALL (Entry)"
     msg="📊 JIMX PREMIUM SIGNAL\n\n"+trend+" "+pair_name+" (OTC)\nExpiry: 2 Minutes\nEntry Time: "+entry.strftime('%I:%M %p')+"\nDirection: "+direction+"\nSignal Strength: "+str(strength)+"%\n"+advice+"\n\nMartingale Levels:\nLevel 1 -> "+l1.strftime('%I:%M %p')+"\nLevel 2 -> "+l2.strftime('%I:%M %p')+"\nLevel 3 -> "+l3.strftime('%I:%M %p')
     return msg
 async def find_strong_signal():
@@ -164,7 +254,7 @@ async def auto_loop(app):
                         try: await app.bot.send_message(chat_id=uid, text="🔔 AUTOMATIC SIGNAL - A strong signal has been found:\n\n"+msg)
                         except: pass
                     LAST_AUTO_SIGNAL=datetime.now(LAGOS)
-                    await asyncio.sleep(180)
+                    await asyncio.sleep(300)
                 else: await asyncio.sleep(300)
             else: await asyncio.sleep(30)
         except: await asyncio.sleep(60)
@@ -217,7 +307,7 @@ async def reject(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def signal(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id=update.effective_user.id
     if user_id not in verified_users: await update.message.reply_text("This feature is for VIP members only. Please complete your verification first by sending /verify."); return
-    await update.message.reply_text("Analyzing the market with 15 indicators...\nPlease wait.")
+    await update.message.reply_text("Analyzing the market with 32 indicators...\nPlease wait.")
     found=await find_strong_signal()
     if found is None:
         next_check=datetime.now(LAGOS)+timedelta(minutes=5)
