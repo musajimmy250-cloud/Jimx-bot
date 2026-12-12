@@ -46,11 +46,4 @@ def get_rsi(prices, period=7):
 def analyze_pair(symbol):
     try:
         url="https://query1.finance.yahoo.com/v8/finance/chart/"+symbol+"?range=1d&interval=5m"
-        req=urllib.request.Request(url, headers={"User-Agent":"Mozilla/5.0"})
-        data=json.loads(urllib.request.urlopen(req, timeout=10).read())
-        q=data["chart"]["result"][0]["indicators"]["quote"][0]
-        closes=[c for c in q["close"] if c is not None]
-        highs=[c for c in q["high"] if c is not None]
-        lows=[c for c in q["low"] if c is not None]
-        volumes=[c for c in q["volume"] if c is not None]
-        if len(closes)<50: return None
+       
