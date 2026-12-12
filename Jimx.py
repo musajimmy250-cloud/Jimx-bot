@@ -30,10 +30,12 @@ def ema_calc(prices, span):
         e = p*k + e*(1-k)
     return e
 def get_rsi(prices, period=7):
-    gains=[]; losses=[]
+    gains=[]
+    losses=[]
     for i in range(1, len(prices)):
         diff=prices[i]-prices[i-1]
-        gains.append(max(diff,0)); losses.append(max(-diff,0))
+        gains.append(max(diff,0))
+        losses.append(max(-diff,0))
     if len(gains)<period: return 50
     avg_gain=sum(gains[-period:])/period
     avg_loss=sum(losses[-period:])/period
@@ -53,8 +55,10 @@ def _analyze_inner(symbol):
     lows=[c for c in q["low"] if c is not None]
     volumes=[c for c in q["volume"] if c is not None]
     if len(closes)<50: return None
-    buy=0; sell=0
-    e9=ema_calc(closes,9); e21=ema_calc(closes,21)
+    buy=0
+    sell=0
+    e9=ema_calc(closes,9)
+    e21=ema_calc(closes,21)
     if e9>e21: buy+=1
     else: sell+=1
     sma50=sum(closes[-50:])/50
@@ -66,7 +70,8 @@ def _analyze_inner(symbol):
     macd=ema_calc(closes,6)-ema_calc(closes,13)
     if macd>0: buy+=1
     else: sell+=1
-    low5=min(lows[-5:]); high5=max(highs[-5:])
+    low5=min(lows[-5:])
+    high5=max(highs[-5:])
     stoch=100*(closes[-1]-low5)/(high5-low5) if high5!=low5 else 50
     if stoch>50: buy+=1
     else: sell+=1
@@ -78,7 +83,8 @@ def _analyze_inner(symbol):
     else: sell+=1
     sma10=sum(closes[-10:])/10
     std10=(sum([(c-sma10)**2 for c in closes[-10:]])/10)**0.5
-    upper=sma10+2*std10; lower=sma10-2*std10
+    upper=sma10+2*std10
+    lower=sma10-2*std10
     if closes[-1]<=lower: buy+=1
     elif closes[-1]>=upper: sell+=1
     if closes[-1]>closes[-2]: buy+=1
@@ -98,8 +104,138 @@ def _analyze_inner(symbol):
     elif closes[-1]<closes[-2]<closes[-3]: sell+=1
     if closes[-1]>closes[-5]: buy+=1
     else: sell+=1
-    resistance=max(highs[-20:]); support=min(lows[-20:])
+    resistance=max(highs[-20:])
+    support=min(lows[-20:])
     if abs(closes[-1]-support)/closes[-1]*100<0.05: buy+=1
     if abs(closes[-1]-resistance)/closes[-1]*100<0.05: sell+=1
-    if buy>=2 and buy>=sell: return ("UP","BUY",get_strength(buy))
-    elif sell>=2 and sell>buy: return ("DOWN","
+    if buy>=2 and buy>=sell:
+        return ("UP", "BUY", get_strength(buy))
+    elif sell>=2 and sell>buy:
+        return ("DOWN", "SELL", get_strength(sell))
+    else:
+        return None
+def analyze_pair(symbol):
+    try: return _analyze_inner(symbol)
+    except: return None
+def build_signal_msg(pair_name, trend, direction, strength):
+    now=datetime.now(LAGOS)
+    entry=now+timedelta(minutes=2)
+    entry=entry.replace(second=0,microsecond=0)
+    l1=entry+timedelta(minutes=2)
+    l2=entry+timedelta(minutes=4)
+    l3=entry+timedelta(minutes=6)
+    if strength>=92:
+        advice="Trade Advice: BIG [Enter Main Entry to Level 3]"
+    elif strength>=88:
+        advice="Trade Advice: NORMAL [Enter Main Entry to Level 2]"
+    else:
+        advice="Trade Advice: SMALL ONLY [Enter Main Entry Only - No Martingale]"
+    msg="📊 JIMX PREMIUM SIGNAL\n\n"+trend+" "+pair_name+" (OTC)\nExpiry: 2 Minutes\nEntry Time: "+entry.strftime('%I:%M %p')+"\nDirection: "+direction+"\nSignal Strength: "+str(strength)+"%\n"+advice+"\n\nMartingale Levels:\nLevel 1 -> "+l1.strftime('%I:%M %p')+"\nLevel 2 -> "+l2.strftime('%I:%M %p')+"\nLevel 3 -> "+l3.strftime('%I:%M %p')
+    return msg
+async def find_strong_signal():
+    global LAST_PAIR
+    pairs_map={"EUR/JPY":"EURJPY=X","USD/JPY":"USDJPY=X","GBP/JPY":"GBPJPY=X","NZD/USD":"NZDUSD=X","AUD/USD":"AUDUSD=X","CAD/CHF":"CADCHF=X","SOL/USD":"SOL-USD","ETH/USD":"ETH-USD"}
+    items=list(pairs_map.items())
+    random.shuffle(items)
+    results=[]
+    for pair_name,symbol in items:
+        res=await asyncio.to_thread(analyze_pair,symbol)
+        if res is None: continue
+        results.append((pair_name, res))
+    if not results: return None
+    results.sort(key=lambda x: x[1][2], reverse=True)
+    for pair_name, res in results:
+        if pair_name != LAST_PAIR:
+            LAST_PAIR = pair_name
+            return pair_name, res
+    LAST_PAIR = results[0][0]
+    return results[0]
+async def auto_loop(app):
+    global LAST_AUTO_SIGNAL
+    await asyncio.sleep(10)
+    while True:
+        try:
+            if len(auto_users)>0:
+                found=await find_strong_signal()
+                if found:
+                    pair_name, (trend,direction,strength) = found
+                    msg=build_signal_msg(pair_name, trend, direction, strength)
+                    for uid in list(auto_users):
+                        try: await app.bot.send_message(chat_id=uid, text="🔔 AUTOMATIC SIGNAL - A strong signal has been found:\n\n"+msg)
+                        except: pass
+                    LAST_AUTO_SIGNAL=datetime.now(LAGOS)
+                    await asyncio.sleep(180)
+                else: await asyncio.sleep(300)
+            else: await asyncio.sleep(30)
+        except: await asyncio.sleep(60)
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("Welcome to JimX IQ Signals!\n\nHow to get access:\n1. /create_account - Create your account using my link\n2. /verify YOUR_IQ_ID - Submit your IQ ID for verification\n3. Wait for admin approval\n4. /signal - Receive your signal\n5. /auto - Turn automatic signals ON/OFF\n\nType /help to see all commands.")
+async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("/start - Start the bot\n/create_account - Get your registration link\n/verify 12345678 - Submit your IQ ID\n/signal - Get a signal (VIP only)\n/auto - Turn automatic signals ON/OFF (VIP only)\n/status - Check your status\n\nAdmin only:\n/approve TELEGRAM_ID\n/reject TELEGRAM_ID")
+async def create_account(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("Create your account here:\n"+REFERRAL_LINK+"\n\nAfter registration, please send:\n/verify YOUR_IQ_ID")
+async def verify(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_id=update.effective_user.id
+    if user_id in verified_users: await update.message.reply_text("You are already verified. Please send /signal"); return
+    if not context.args: await update.message.reply_text("Please send it like this: /verify 12345678"); return
+    iq_id=context.args[0]; pending_users[user_id]=iq_id
+    await update.message.reply_text("Your IQ ID "+iq_id+" has been submitted for verification. Please send /status to check your status.")
+    try: await context.bot.send_message(chat_id=ADMIN_ID, text="New verification request. Telegram ID: "+str(user_id)+" IQ ID: "+iq_id)
+    except: pass
+async def status(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_id=update.effective_user.id
+    auto_txt="ON" if user_id in auto_users else "OFF"
+    if user_id in verified_users: await update.message.reply_text("You are a VIP member. Automatic signals: "+auto_txt+"\nPlease send /signal or /auto")
+    elif user_id in pending_users: await update.message.reply_text("Your verification is still pending. Please wait for approval.")
+    else: await update.message.reply_text("You have not verified yet. Please send /verify YOUR_IQ_ID")
+async def auto_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_id=update.effective_user.id
+    if user_id!=ADMIN_ID and user_id not in verified_users: await update.message.reply_text("Automatic signals are for VIP members only. Please complete your verification first by sending /verify."); return
+    if user_id in auto_users:
+        auto_users.remove(user_id)
+        await update.message.reply_text("Automatic signals are now OFF for you.\nYou can send /signal to request a signal manually, or send /auto again to turn automatic signals back ON.")
+    else:
+        auto_users.add(user_id)
+        await update.message.reply_text("Automatic signals are now ON for you.\n\nI will check the market every 5 minutes and send you a signal automatically when a strong signal is found.\nYou do not need to request a signal manually.\nTo turn it OFF, send /auto again.")
+async def approve(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.effective_user.id!=ADMIN_ID: await update.message.reply_text("Only the admin can perform this action."); return
+    if not context.args: await update.message.reply_text("Please send: /approve TELEGRAM_ID"); return
+    target=int(context.args[0])
+    if target in pending_users:
+        del pending_users[target]; verified_users.add(target)
+        await update.message.reply_text("Approved successfully.")
+        await context.bot.send_message(chat_id=target, text="Congratulations! You are now a VIP member. Please send /signal to receive a signal, or /auto to turn ON automatic signals.")
+    else: await update.message.reply_text("That user is not on the pending list.")
+async def reject(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.effective_user.id!=ADMIN_ID: await update.message.reply_text("Only the admin can perform this action."); return
+    if not context.args: await update.message.reply_text("Please send: /reject TELEGRAM_ID"); return
+    target=int(context.args[0])
+    if target in pending_users:
+        del pending_users[target]; await update.message.reply_text("Rejected.")
+        await context.bot.send_message(chat_id=target, text="Sorry, your IQ ID did not match our referral list. Please register using the correct link and try again.")
+    else: await update.message.reply_text("That user is not on the pending list.")
+async def signal(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_id=update.effective_user.id
+    if user_id not in verified_users: await update.message.reply_text("This feature is for VIP members only. Please complete your verification first by sending /verify."); return
+    await update.message.reply_text("Analyzing the market with 15 indicators...\nPlease wait.")
+    found=await find_strong_signal()
+    if found is None:
+        next_check=datetime.now(LAGOS)+timedelta(minutes=5)
+        await update.message.reply_text("Market Analysis Complete.\n\nThe market is currently not strong enough for a high-probability trade.\nPlease wait for the next strong signal.\n\nNext automatic check: "+next_check.strftime('%I:%M %p')+"\nIf your automatic signals are ON, I will notify you automatically when a strong signal is ready. Send /auto to turn it ON.")
+        return
+    pair_name,(trend,direction,strength)=found
+    msg=build_signal_msg(pair_name, trend, direction, strength)
+    await update.message.reply_text(msg)
+async def chat_reply(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("Thank you! Please send /help to see what I can do for you.")
+async def on_startup(app):
+    asyncio.create_task(auto_loop(app))
+if __name__=="__main__":
+    app=ApplicationBuilder().token(TOKEN).read_timeout(60).write_timeout(60).connect_timeout(60).pool_timeout(60).post_init(on_startup).build()
+    app.add_handler(CommandHandler("start",start)); app.add_handler(CommandHandler("help",help_cmd))
+    app.add_handler(CommandHandler("create_account",create_account)); app.add_handler(CommandHandler("verify",verify))
+    app.add_handler(CommandHandler("status",status)); app.add_handler(CommandHandler("auto",auto_cmd))
+    app.add_handler(CommandHandler("approve",approve)); app.add_handler(CommandHandler("reject",reject))
+    app.add_handler(CommandHandler("signal",signal))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, chat_reply))
+    print("JimX Final is running..."); app.run_polling()
