@@ -53,4 +53,4 @@ def analyze_pair(symbol):
         highs=[c for c in q["high"] if c is not None]
         lows=[c for c in q["low"] if c is not None]
         volumes=[c for c in q["volume"] if c is not None]
-        if len(closes)<50
+        if len(closes)<50: return None
