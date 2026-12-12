@@ -11,7 +11,7 @@ REFERRAL_LINK = "https://affiliate.iqoption.net/redir/?aff=834495&aff_model=reve
 ADMIN_ID = 8614781262
 verified_users = set()
 pending_users = {}
-AUTO_ON = False
+auto_users = set()
 LAST_AUTO_SIGNAL = None
 
 LAGOS = pytz.timezone('Africa/Lagos')
@@ -138,15 +138,12 @@ async def auto_loop(app):
     await asyncio.sleep(10)
     while True:
         try:
-            if AUTO_ON:
+            if len(auto_users)>0:
                 found=await find_strong_signal()
                 if found:
                     pair_name, (trend,direction,strength) = found
                     msg=build_signal_msg(pair_name, trend, direction, strength)
-                    # Send to Admin + All VIP
-                    targets=set(verified_users)
-                    targets.add(ADMIN_ID)
-                    for uid in list(targets):
+                    for uid in list(auto_users):
                         try: await app.bot.send_message(chat_id=uid, text="🔔 AUTOMATIC SIGNAL - A strong signal has been found:\n\n"+msg)
                         except: pass
                     LAST_AUTO_SIGNAL=datetime.now(LAGOS)
@@ -159,10 +156,10 @@ async def auto_loop(app):
             await asyncio.sleep(60)
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("Welcome to JimX IQ Signals!\n\nHow to get access:\n1. /create_account - Create your account using my link\n2. /verify YOUR_IQ_ID - Submit your IQ ID for verification\n3. Wait for admin approval\n4. /signal - Receive your signal\n\nType /help to see all commands.")
+    await update.message.reply_text("Welcome to JimX IQ Signals!\n\nHow to get access:\n1. /create_account - Create your account using my link\n2. /verify YOUR_IQ_ID - Submit your IQ ID for verification\n3. Wait for admin approval\n4. /signal - Receive your signal\n5. /auto - Turn automatic signals ON/OFF\n\nType /help to see all commands.")
 
 async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("/start - Start the bot\n/create_account - Get your registration link\n/verify 12345678 - Submit your IQ ID\n/signal - Get a signal (VIP only)\n/status - Check your status\n/auto - Turn automatic signals ON/OFF (Admin only)\n\nAdmin only:\n/approve TELEGRAM_ID\n/reject TELEGRAM_ID")
+    await update.message.reply_text("/start - Start the bot\n/create_account - Get your registration link\n/verify 12345678 - Submit your IQ ID\n/signal - Get a signal (VIP only)\n/auto - Turn automatic signals ON/OFF (VIP only)\n/status - Check your status\n\nAdmin only:\n/approve TELEGRAM_ID\n/reject TELEGRAM_ID")
 
 async def create_account(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Create your account here:\n"+REFERRAL_LINK+"\n\nAfter registration, please send:\n/verify YOUR_IQ_ID")
@@ -180,19 +177,21 @@ async def verify(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def status(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id=update.effective_user.id
-    auto_txt="ON" if AUTO_ON else "OFF"
-    if user_id in verified_users: await update.message.reply_text("You are a VIP member. Automatic signals: "+auto_txt+"\nPlease send /signal")
+    auto_txt="ON" if user_id in auto_users else "OFF"
+    if user_id in verified_users: await update.message.reply_text("You are a VIP member. Automatic signals: "+auto_txt+"\nPlease send /signal or /auto")
     elif user_id in pending_users: await update.message.reply_text("Your verification is still pending. Please wait for approval.")
     else: await update.message.reply_text("You have not verified yet. Please send /verify YOUR_IQ_ID")
 
 async def auto_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    global AUTO_ON
-    if update.effective_user.id!=ADMIN_ID: await update.message.reply_text("Only the admin can control automatic signals."); return
-    AUTO_ON = not AUTO_ON
-    if AUTO_ON:
-        await update.message.reply_text("Automatic signals are now ON.\n\nI will check the market every 5 minutes and send a signal automatically to you and all VIP members when a strong signal is found.\nYou do not need to request a signal manually.")
+    user_id=update.effective_user.id
+    if user_id!=ADMIN_ID and user_id not in verified_users:
+        await update.message.reply_text("Automatic signals are for VIP members only. Please complete your verification first by sending /verify."); return
+    if user_id in auto_users:
+        auto_users.remove(user_id)
+        await update.message.reply_text("Automatic signals are now OFF for you.\nYou can send /signal to request a signal manually, or send /auto again to turn automatic signals back ON.")
     else:
-        await update.message.reply_text("Automatic signals are now OFF.")
+        auto_users.add(user_id)
+        await update.message.reply_text("Automatic signals are now ON for you.\n\nI will check the market every 5 minutes and send you a signal automatically when a strong signal is found.\nYou do not need to request a signal manually.\nTo turn it OFF, send /auto again.")
 
 async def approve(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.effective_user.id!=ADMIN_ID: await update.message.reply_text("Only the admin can perform this action."); return
@@ -201,7 +200,7 @@ async def approve(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if target in pending_users:
         del pending_users[target]; verified_users.add(target)
         await update.message.reply_text("Approved successfully.")
-        await context.bot.send_message(chat_id=target, text="Congratulations! You are now a VIP member. Please send /signal to receive a signal.")
+        await context.bot.send_message(chat_id=target, text="Congratulations! You are now a VIP member. Please send /signal to receive a signal, or /auto to turn ON automatic signals.")
     else: await update.message.reply_text("That user is not on the pending list.")
 
 async def reject(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -220,7 +219,7 @@ async def signal(update: Update, context: ContextTypes.DEFAULT_TYPE):
     found=await find_strong_signal()
     if found is None:
         next_check=datetime.now(LAGOS)+timedelta(minutes=5)
-        await update.message.reply_text("Market Analysis Complete.\n\nThe market is currently not strong enough for a high-probability trade.\nPlease wait for the next strong signal.\n\nNext automatic check: "+next_check.strftime('%I:%M %p')+" (Lagos Time)\nIf automatic signals are ON, I will notify you automatically when a strong signal is ready.")
+        await update.message.reply_text("Market Analysis Complete.\n\nThe market is currently not strong enough for a high-probability trade.\nPlease wait for the next strong signal.\n\nNext automatic check: "+next_check.strftime('%I:%M %p')+" (Lagos Time)\nIf your automatic signals are ON, I will notify you automatically when a strong signal is ready. Send /auto to turn it ON.")
         return
     pair_name,(trend,direction,strength)=found
     msg=build_signal_msg(pair_name, trend, direction, strength)
