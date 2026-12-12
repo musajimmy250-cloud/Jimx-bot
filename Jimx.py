@@ -124,13 +124,7 @@ def build_signal_msg(pair_name, trend, direction, strength):
     now=datetime.now(LAGOS)
     entry=now+timedelta(minutes=2); entry=entry.replace(second=0,microsecond=0)
     l1=entry+timedelta(minutes=2); l2=entry+timedelta(minutes=4); l3=entry+timedelta(minutes=6)
-    if strength>=92:
-        stake="💰 Stake Advice: BIG STAKE - Strong signal, most tools agree"
-    elif strength>=88:
-        stake="💰 Stake Advice: NORMAL STAKE - Medium strength"
-    else:
-        stake="💰 Stake Advice: SMALL STAKE ONLY - Market still weak, no use big money"
-    msg="📊 JIMX PREMIUM SIGNAL\n\n"+trend+" "+pair_name+" (OTC)\nExpiry: 2 Minutes\nEntry Time: "+entry.strftime('%I:%M %p')+" (Lagos Time)\nDirection: "+direction+"\nSignal Strength: "+str(strength)+"%\n"+stake+"\n\nMartingale Levels:\nLevel 1 -> "+l1.strftime('%I:%M %p')+"\nLevel 2 -> "+l2.strftime('%I:%M %p')+"\nLevel 3 -> "+l3.strftime('%I:%M %p')+"\n\nPlease trade responsibly and manage your risk."
+    msg="📊 JIMX PREMIUM SIGNAL\n\n"+trend+" "+pair_name+" (OTC)\nExpiry: 2 Minutes\nEntry Time: "+entry.strftime('%I:%M %p')+"\nDirection: "+direction+"\nSignal Strength: "+str(strength)+"%\n\nMartingale Levels:\nLevel 1 -> "+l1.strftime('%I:%M %p')+"\nLevel 2 -> "+l2.strftime('%I:%M %p')+"\nLevel 3 -> "+l3.strftime('%I:%M %p')+"\n\nPlease trade responsibly and manage your risk."
     return msg
 
 async def find_strong_signal():
@@ -203,48 +197,4 @@ async def auto_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def approve(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.effective_user.id!=ADMIN_ID: await update.message.reply_text("Only the admin can perform this action."); return
-    if not context.args: await update.message.reply_text("Please send: /approve TELEGRAM_ID"); return
-    target=int(context.args[0])
-    if target in pending_users:
-        del pending_users[target]; verified_users.add(target)
-        await update.message.reply_text("Approved successfully.")
-        await context.bot.send_message(chat_id=target, text="Congratulations! You are now a VIP member. Please send /signal to receive a signal, or /auto to turn ON automatic signals.")
-    else: await update.message.reply_text("That user is not on the pending list.")
-
-async def reject(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if update.effective_user.id!=ADMIN_ID: await update.message.reply_text("Only the admin can perform this action."); return
-    if not context.args: await update.message.reply_text("Please send: /reject TELEGRAM_ID"); return
-    target=int(context.args[0])
-    if target in pending_users:
-        del pending_users[target]; await update.message.reply_text("Rejected.")
-        await context.bot.send_message(chat_id=target, text="Sorry, your IQ ID did not match our referral list. Please register using the correct link and try again.")
-    else: await update.message.reply_text("That user is not on the pending list.")
-
-async def signal(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    user_id=update.effective_user.id
-    if user_id not in verified_users: await update.message.reply_text("This feature is for VIP members only. Please complete your verification first by sending /verify."); return
-    await update.message.reply_text("Analyzing the market with 15 indicators...\nPlease wait.")
-    found=await find_strong_signal()
-    if found is None:
-        next_check=datetime.now(LAGOS)+timedelta(minutes=5)
-        await update.message.reply_text("Market Analysis Complete.\n\nThe market is currently not strong enough for a high-probability trade.\nPlease wait for the next strong signal.\n\nNext automatic check: "+next_check.strftime('%I:%M %p')+" (Lagos Time)\nIf your automatic signals are ON, I will notify you automatically when a strong signal is ready. Send /auto to turn it ON.")
-        return
-    pair_name,(trend,direction,strength)=found
-    msg=build_signal_msg(pair_name, trend, direction, strength)
-    await update.message.reply_text(msg)
-
-async def chat_reply(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("Thank you! Please send /help to see what I can do for you.")
-
-async def on_startup(app):
-    asyncio.create_task(auto_loop(app))
-
-if __name__=="__main__":
-    app=ApplicationBuilder().token(TOKEN).read_timeout(60).write_timeout(60).connect_timeout(60).pool_timeout(60).post_init(on_startup).build()
-    app.add_handler(CommandHandler("start",start)); app.add_handler(CommandHandler("help",help_cmd))
-    app.add_handler(CommandHandler("create_account",create_account)); app.add_handler(CommandHandler("verify",verify))
-    app.add_handler(CommandHandler("status",status)); app.add_handler(CommandHandler("auto",auto_cmd))
-    app.add_handler(CommandHandler("approve",approve)); app.add_handler(CommandHandler("reject",reject))
-    app.add_handler(CommandHandler("signal",signal))
-    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, chat_reply))
-    print("JimX Final is running..."); app.run_polling()
+    if not context.args:
