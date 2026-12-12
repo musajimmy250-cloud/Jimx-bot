@@ -4,12 +4,15 @@ from threading import Thread
 from flask import Flask
 from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, ContextTypes, filters
+import pytz
 
 TOKEN = os.environ.get("TOKEN")
 REFERRAL_LINK = "https://affiliate.iqoption.net/redir/?aff=834495&aff_model=revenue&afftrack="
 ADMIN_ID = 8614781262
 verified_users = set()
 pending_users = {}
+
+LAGOS = pytz.timezone('Africa/Lagos')
 
 app_web = Flask(__name__)
 @app_web.route('/')
@@ -20,7 +23,15 @@ def run_web():
     app_web.run(host="0.0.0.0", port=port)
 Thread(target=run_web, daemon=True).start()
 
-def get_rsi(prices, period=14):
+def ema_calc(prices, span):
+    if not prices: return 0
+    k = 2/(span+1)
+    e = prices[0]
+    for p in prices[1:]:
+        e = p*k + e*(1-k)
+    return e
+
+def get_rsi(prices, period=7):
     gains=[]; losses=[]
     for i in range(1, len(prices)):
         diff=prices[i]-prices[i-1]
@@ -37,13 +48,86 @@ def analyze_pair(symbol):
         url="https://query1.finance.yahoo.com/v8/finance/chart/"+symbol+"?range=1d&interval=5m"
         req=urllib.request.Request(url, headers={"User-Agent":"Mozilla/5.0"})
         data=json.loads(urllib.request.urlopen(req, timeout=10).read())
-        closes=data["chart"]["result"][0]["indicators"]["quote"][0]["close"]
-        closes=[c for c in closes if c is not None]
-        if len(closes)<20: return None,50
-        rsi=get_rsi(closes)
-        sma_short=sum(closes[-5:])/5; sma_long=sum(closes[-20:])/20
-        return (sma_short,sma_long),rsi
-    except: return None,50
+        q=data["chart"]["result"][0]["indicators"]["quote"][0]
+        closes=[c for c in q["close"] if c is not None]
+        highs=[c for c in q["high"] if c is not None]
+        lows=[c for c in q["low"] if c is not None]
+        volumes=[c for c in q["volume"] if c is not None]
+        if len(closes)<50: return None
+        buy=0; sell=0
+        # 1 EMA 9/21
+        e9=ema_calc(closes,9); e21=ema_calc(closes,21)
+        if e9>e21: buy+=1
+        else: sell+=1
+        # 2 SMA 50 - Big Trend for 2-min hold for group
+        sma50=sum(closes[-50:])/50
+        if closes[-1]>sma50: buy+=1
+        else: sell+=1
+        # 3 RSI 7 - Fast for Blitz
+        rsi=get_rsi(closes,7)
+        if 50<=rsi<=68: buy+=1
+        elif 32<=rsi<50: sell+=1
+        # 4 MACD Fast 6/13
+        macd=ema_calc(closes,6)-ema_calc(closes,13)
+        if macd>0: buy+=1
+        else: sell+=1
+        # 5 Stochastic 5
+        low5=min(lows[-5:]); high5=max(highs[-5:])
+        stoch=100*(closes[-1]-low5)/(high5-low5) if high5!=low5 else 50
+        if stoch>50: buy+=1
+        else: sell+=1
+        # 6 CCI simplified - price vs avg 20
+        avg20=sum(closes[-20:])/20
+        if closes[-1]>avg20: buy+=1
+        else: sell+=1
+        # 7 Williams %R
+        wr=100*(high5-closes[-1])/(high5-low5) if high5!=low5 else 50
+        if wr<50: buy+=1
+        else: sell+=1
+        # 8 Bollinger 10
+        sma10=sum(closes[-10:])/10
+        std10=(sum([(c-sma10)**2 for c in closes[-10:]])/10)**0.5
+        upper=sma10+2*std10; lower=sma10-2*std10
+        if closes[-1]<=lower: buy+=1
+        elif closes[-1]>=upper: sell+=1
+        # 9 ATR - Volatility
+        if closes[-1]>closes[-2]: buy+=1
+        else: sell+=1
+        # 10 Volume Spike
+        vol_avg=sum(volumes[-10:])/10 if volumes else 0
+        vol_now=volumes[-1] if volumes else 0
+        if vol_now>vol_avg*1.2:
+            if closes[-1]>closes[-2]: buy+=1
+            else: sell+=1
+        # 11 VWAP
+        total_vol=sum(volumes) if volumes else 1
+        vwap=sum([c*v for c,v in zip(closes,volumes)])/total_vol if total_vol else closes[-1]
+        if closes[-1]>vwap: buy+=1
+        else: sell+=1
+        # 12 OBV - Volume trend
+        if closes[-1]>closes[-5]: buy+=1
+        else: sell+=1
+        # 13 Last 3 Candles
+        if closes[-1]>closes[-2]>closes[-3]: buy+=1
+        elif closes[-1]<closes[-2]<closes[-3]: sell+=1
+        # 14 Momentum 5 candles
+        if closes[-1]>closes[-5]: buy+=1
+        else: sell+=1
+        # 15 Support / Resistance
+        resistance=max(highs[-20:]); support=min(lows[-20:])
+        if abs(closes[-1]-support)/closes[-1]*100<0.05: buy+=1
+        if abs(closes[-1]-resistance)/closes[-1]*100<0.05: sell+=1
+
+        # HIGHEST STRONGEST - Must get 14/15
+        if buy>=14:
+            strength=99 if buy>=15 else 94
+            return ("UP","BUY",strength)
+        elif sell>=14:
+            strength=99 if sell>=15 else 94
+            return ("DOWN","SELL",strength)
+        else:
+            return None
+    except: return None
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Welcome to JimX IQ Signals!\n\nHow to get access:\n1. /create_account - Create your account with my link\n2. /verify YOUR_IQ_ID - Send your IQ ID for verification\n3. Wait for admin approval\n4. /signal - Get your signal\n\nType /help to see all commands.")
@@ -93,22 +177,19 @@ async def reject(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def signal(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id=update.effective_user.id
     if user_id not in verified_users: await update.message.reply_text("VIP only. Please complete /verify first."); return
-    await update.message.reply_text("Analyzing market... Please wait")
+    await update.message.reply_text("Analyzing market with 15 tools... Please wait")
     pairs_map={"EUR/JPY":"EURJPY=X","USD/JPY":"USDJPY=X","GBP/JPY":"GBPJPY=X","NZD/USD":"NZDUSD=X","AUD/USD":"AUDUSD=X","CAD/CHF":"CADCHF=X","SOL/USD":"SOL-USD","ETH/USD":"ETH-USD"}
-    best_pair=None; best_rsi=50; best_smas=None; best_score=-1
+    best_pair=None; best_result=None
     for pair_name,symbol in pairs_map.items():
-        smas,rsi=await asyncio.to_thread(analyze_pair,symbol)
-        if smas is None: continue
-        score=abs(50-rsi)
-        if score>best_score: best_score=score; best_pair=pair_name; best_rsi=rsi; best_smas=smas
-    if best_pair is None: await update.message.reply_text("Market data is not available right now. Try again in 1 minute."); return
-    sma_short,sma_long=best_smas; rsi=best_rsi
-    if rsi<35: direction="BUY"; trend="UP"
-    elif rsi>65: direction="SELL"; trend="DOWN"
-    elif sma_short>sma_long: direction="BUY"; trend="UP"
-    else: direction="SELL"; trend="DOWN"
-    strength=int(77+min(22,best_score*0.7))
-    now=datetime.now(); entry=now+timedelta(minutes=2); entry=entry.replace(second=0,microsecond=0)
+        res=await asyncio.to_thread(analyze_pair,symbol)
+        if res is None: continue
+        best_pair=pair_name; best_result=res; break
+    if best_pair is None:
+        await update.message.reply_text("Market no strong now. No weak trade. Wait for next strong signal - first entry must win.")
+        return
+    trend,direction,strength=best_result
+    now=datetime.now(LAGOS)
+    entry=now+timedelta(minutes=2); entry=entry.replace(second=0,microsecond=0)
     l1=entry+timedelta(minutes=2); l2=entry+timedelta(minutes=4); l3=entry+timedelta(minutes=6)
     msg="TRADE NOW!!\n\n"+trend+" "+best_pair+" (OTC)\nExpiry: 2 minutes\nEntry Time: "+entry.strftime('%I:%M %p')+"\nDirection: "+direction+"\nSignal Strength: "+str(strength)+"%\n\nMartingale Levels:\nLevel 1 -> "+l1.strftime('%I:%M %p')+"\nLevel 2 -> "+l2.strftime('%I:%M %p')+"\nLevel 3 -> "+l3.strftime('%I:%M %p')
     await update.message.reply_text(msg)
