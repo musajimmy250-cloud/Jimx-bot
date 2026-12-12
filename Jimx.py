@@ -45,6 +45,10 @@ def get_rsi(prices, period=7):
     rs=avg_gain/avg_loss
     return 100-(100/(1+rs))
 
+def get_strength(count):
+    mapping = {2:80, 3:81, 4:82, 5:83, 6:84, 7:85, 8:86, 9:87, 10:88, 11:89, 12:90, 13:92, 14:95, 15:99}
+    return mapping.get(count, 0)
+
 def _analyze_inner(symbol):
     url="https://query1.finance.yahoo.com/v8/finance/chart/"+symbol+"?range=1d&interval=5m"
     req=urllib.request.Request(url, headers={"User-Agent":"Mozilla/5.0"})
@@ -103,12 +107,10 @@ def _analyze_inner(symbol):
     resistance=max(highs[-20:]); support=min(lows[-20:])
     if abs(closes[-1]-support)/closes[-1]*100<0.05: buy+=1
     if abs(closes[-1]-resistance)/closes[-1]*100<0.05: sell+=1
-    if buy>=14:
-        strength=99 if buy>=15 else 94
-        return ("UP","BUY",strength)
-    elif sell>=14:
-        strength=99 if sell>=15 else 94
-        return ("DOWN","SELL",strength)
+    if buy>=2 and buy>=sell:
+        return ("UP","BUY",get_strength(buy))
+    elif sell>=2 and sell>buy:
+        return ("DOWN","SELL",get_strength(sell))
     else:
         return None
 
@@ -122,7 +124,13 @@ def build_signal_msg(pair_name, trend, direction, strength):
     now=datetime.now(LAGOS)
     entry=now+timedelta(minutes=2); entry=entry.replace(second=0,microsecond=0)
     l1=entry+timedelta(minutes=2); l2=entry+timedelta(minutes=4); l3=entry+timedelta(minutes=6)
-    msg="📊 JIMX PREMIUM SIGNAL\n\n"+trend+" "+pair_name+" (OTC)\nExpiry: 2 Minutes\nEntry Time: "+entry.strftime('%I:%M %p')+" (Lagos Time)\nDirection: "+direction+"\nSignal Strength: "+str(strength)+"%\n\nMartingale Levels:\nLevel 1 -> "+l1.strftime('%I:%M %p')+"\nLevel 2 -> "+l2.strftime('%I:%M %p')+"\nLevel 3 -> "+l3.strftime('%I:%M %p')+"\n\nPlease trade responsibly and manage your risk."
+    if strength>=92:
+        stake="💰 Stake Advice: BIG STAKE - Strong signal, most tools agree"
+    elif strength>=88:
+        stake="💰 Stake Advice: NORMAL STAKE - Medium strength"
+    else:
+        stake="💰 Stake Advice: SMALL STAKE ONLY - Market still weak, no use big money"
+    msg="📊 JIMX PREMIUM SIGNAL\n\n"+trend+" "+pair_name+" (OTC)\nExpiry: 2 Minutes\nEntry Time: "+entry.strftime('%I:%M %p')+" (Lagos Time)\nDirection: "+direction+"\nSignal Strength: "+str(strength)+"%\n"+stake+"\n\nMartingale Levels:\nLevel 1 -> "+l1.strftime('%I:%M %p')+"\nLevel 2 -> "+l2.strftime('%I:%M %p')+"\nLevel 3 -> "+l3.strftime('%I:%M %p')+"\n\nPlease trade responsibly and manage your risk."
     return msg
 
 async def find_strong_signal():
@@ -147,7 +155,7 @@ async def auto_loop(app):
                         try: await app.bot.send_message(chat_id=uid, text="🔔 AUTOMATIC SIGNAL - A strong signal has been found:\n\n"+msg)
                         except: pass
                     LAST_AUTO_SIGNAL=datetime.now(LAGOS)
-                    await asyncio.sleep(600)
+                    await asyncio.sleep(180)
                 else:
                     await asyncio.sleep(300)
             else:
