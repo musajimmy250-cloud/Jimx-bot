@@ -44,6 +44,7 @@ def get_rsi(prices, period=7):
     return 100-(100/(1+rs))
 def get_strength(count):
     if count >= 29: return 98
+    if count == 28: return 96
     if count >= 26: return 94
     if count >= 21: return 88
     if count >= 16: return 86
@@ -215,6 +216,8 @@ def build_signal_msg(pair_name, trend, direction, strength):
         direction_display="🟥 SELL"
     if strength>=98:
         advice="Trade Advice: BIG (Level 1-3)"
+    elif strength>=96:
+        advice="Trade Advice: HIGH (Level 1-2)"
     elif strength>=94:
         advice="Trade Advice: NORMAL (Level 1-2)"
     elif strength>=88:
