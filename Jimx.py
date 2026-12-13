@@ -209,6 +209,10 @@ def build_signal_msg(pair_name, trend, direction, strength):
     l1=entry+timedelta(minutes=2)
     l2=entry+timedelta(minutes=4)
     l3=entry+timedelta(minutes=6)
+    if direction=="BUY":
+        direction_display="🟩 BUY"
+    else:
+        direction_display="🟥 SELL"
     if strength>=98:
         advice="Trade Advice: BIG (Level 1-3)"
     elif strength>=94:
@@ -217,7 +221,7 @@ def build_signal_msg(pair_name, trend, direction, strength):
         advice="Trade Advice: AVERAGE (Level 1)"
     else:
         advice="Trade Advice: SMALL (Entry)"
-    msg="📊 JIMX PREMIUM SIGNAL\n\n"+trend+" "+pair_name+" (Blitz - Live / OTC)\nExpiry: 2 Minutes\nEntry Time: "+entry.strftime('%I:%M %p')+"\nDirection: "+direction+"\nSignal Strength: "+str(strength)+"%\n"+advice+"\n\nMartingale Levels:\nLevel 1 -> "+l1.strftime('%I:%M %p')+"\nLevel 2 -> "+l2.strftime('%I:%M %p')+"\nLevel 3 -> "+l3.strftime('%I:%M %p')
+    msg="📊 JIMX PREMIUM SIGNAL\n\n"+trend+" "+pair_name+" (Blitz - Live / OTC)\nExpiry: 2 Minutes\nEntry Time: "+entry.strftime('%I:%M %p')+"\nDirection: "+direction_display+"\nSignal Strength: "+str(strength)+"%\n"+advice+"\n\nMartingale Levels:\nLevel 1 -> "+l1.strftime('%I:%M %p')+"\nLevel 2 -> "+l2.strftime('%I:%M %p')+"\nLevel 3 -> "+l3.strftime('%I:%M %p')
     return msg
 async def find_strong_signal():
     global LAST_PAIR
