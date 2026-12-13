@@ -43,13 +43,13 @@ def get_rsi(prices, period=7):
     rs=avg_gain/avg_loss
     return 100-(100/(1+rs))
 def get_strength(count):
-    if count >= 31: return 98
+    if count >= 29: return 98
     if count >= 26: return 94
     if count >= 21: return 88
     if count >= 16: return 86
     return 0
 def _analyze_inner(symbol):
-    url="https://query1.finance.yahoo.com/v8/finance/chart/"+symbol+"?range=1d&interval=5m"
+    url="https://query1.finance.yahoo.com/v8/finance/chart/"+symbol+"?range=1d&interval=1m"
     req=urllib.request.Request(url, headers={"User-Agent":"Mozilla/5.0"})
     data=json.loads(urllib.request.urlopen(req, timeout=10).read())
     q=data["chart"]["result"][0]["indicators"]["quote"][0]
@@ -212,12 +212,12 @@ def build_signal_msg(pair_name, trend, direction, strength):
     if strength>=98:
         advice="Trade Advice: BIG (Level 1-3)"
     elif strength>=94:
-        advice="Trade Advice: HIGH (Level 1-3)"
+        advice="Trade Advice: NORMAL (Level 1-2)"
     elif strength>=88:
         advice="Trade Advice: AVERAGE (Level 1)"
     else:
         advice="Trade Advice: SMALL (Entry)"
-    msg="📊 JIMX PREMIUM SIGNAL\n\n"+trend+" "+pair_name+" (OTC)\nExpiry: 2 Minutes\nEntry Time: "+entry.strftime('%I:%M %p')+"\nDirection: "+direction+"\nSignal Strength: "+str(strength)+"%\n"+advice+"\n\nMartingale Levels:\nLevel 1 -> "+l1.strftime('%I:%M %p')+"\nLevel 2 -> "+l2.strftime('%I:%M %p')+"\nLevel 3 -> "+l3.strftime('%I:%M %p')
+    msg="📊 JIMX PREMIUM SIGNAL\n\n"+trend+" "+pair_name+" (Blitz - Live / OTC)\nExpiry: 2 Minutes\nEntry Time: "+entry.strftime('%I:%M %p')+"\nDirection: "+direction+"\nSignal Strength: "+str(strength)+"%\n"+advice+"\n\nMartingale Levels:\nLevel 1 -> "+l1.strftime('%I:%M %p')+"\nLevel 2 -> "+l2.strftime('%I:%M %p')+"\nLevel 3 -> "+l3.strftime('%I:%M %p')
     return msg
 async def find_strong_signal():
     global LAST_PAIR
@@ -304,7 +304,7 @@ async def reject(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def signal(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id=update.effective_user.id
     if user_id not in verified_users: await update.message.reply_text("This feature is for VIP members only. Please complete your verification first by sending /verify."); return
-    await update.message.reply_text("Analyzing the market with 32 indicators...\nPlease wait.")
+    await update.message.reply_text("Analyzing Blitz market with 32 tools...\nPlease wait.")
     found=await find_strong_signal()
     if found is None:
         next_check=datetime.now(LAGOS)+timedelta(minutes=5)
