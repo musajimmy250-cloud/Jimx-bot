@@ -43,11 +43,10 @@ def get_rsi(prices, period=7):
     rs=avg_gain/avg_loss
     return 100-(100/(1+rs))
 def get_strength(count):
-    if count >= 16: return 98
-    if count >= 12: return 96
-    if count == 11: return 92
-    if count == 10: return 88
-    if count >= 2: return 86
+    if count >= 31: return 98
+    if count >= 26: return 94
+    if count >= 21: return 88
+    if count >= 16: return 86
     return 0
 def _analyze_inner(symbol):
     url="https://query1.finance.yahoo.com/v8/finance/chart/"+symbol+"?range=1d&interval=5m"
@@ -194,9 +193,9 @@ def _analyze_inner(symbol):
     else:
         if last>closes[-2]: buy+=1
         else: sell+=1
-    if buy>=2 and buy>=sell:
+    if buy>=16 and buy>=sell:
         return ("UP", "BUY", get_strength(buy))
-    elif sell>=2 and sell>buy:
+    elif sell>=16 and sell>buy:
         return ("DOWN", "SELL", get_strength(sell))
     else:
         return None
@@ -212,10 +211,8 @@ def build_signal_msg(pair_name, trend, direction, strength):
     l3=entry+timedelta(minutes=6)
     if strength>=98:
         advice="Trade Advice: BIG (Level 1-3)"
-    elif strength>=96:
+    elif strength>=94:
         advice="Trade Advice: HIGH (Level 1-3)"
-    elif strength>=92:
-        advice="Trade Advice: NORMAL (Level 1-2)"
     elif strength>=88:
         advice="Trade Advice: AVERAGE (Level 1)"
     else:
