@@ -374,3 +374,36 @@ def _analyze_inner(symbol):
             buy += 1
         else:
             sell += 1
+
+    tenkan = (max(highs[-9:])+min(lows[-9:]))/2
+    kijun = (max(highs[-26:])+min(lows[-26:]))/2
+    senkou_a = (tenkan+kijun)/2
+    senkou_b = (max(highs[-52:])+min(lows[-52:]))/2 if len(highs) >= 52 else senkou_a
+    cloud_top = max(senkou_a, senkou_b)
+    cloud_bottom = min(senkou_a, senkou_b)
+    if last > cloud_top and tenkan > kijun:
+        buy += 1
+    elif last < cloud_bottom and tenkan < kijun:
+        sell += 1
+    else:
+        if last > cloud_top:
+            buy += 1
+        else:
+            sell += 1
+    ema20 = ema_calc(closes, 20)
+    kelt_up = ema20+1.5*atr14
+    kelt_dn = ema20-1.5*atr14
+    if last > kelt_up:
+        sell += 1
+    elif last < kelt_dn:
+        buy += 1
+    else:
+        if last > ema20:
+            buy += 1
+        else:
+            sell += 1
+    tp_list = [(highs[i]+lows[i]+closes[i])/3 for i in range(max(0, len(closes)-15), len(closes))]
+    pos_flow = 0
+    neg_flow = 0
+    for i in range(1, len(tp_list)):
+        mf = tp_list[i]*(volumes[-len(tp_list
