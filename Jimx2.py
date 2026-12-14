@@ -347,3 +347,46 @@ def get_signal(symbol, tf):
             buy += 1
         else:
             sell += 1
+    # 35 Supertrend
+    atr10 = sum([highs[i] - lows[i] for i in range(max(0, len(highs) - 10), len(highs))]) / 10 if len(highs) >= 10 else 0
+    hl2 = (highs[-1] + lows[-1]) / 2
+    upper_st = hl2 + 3 * atr10
+    lower_st = hl2 - 3 * atr10
+    if last > lower_st and closes[-2] <= hl2:
+        buy += 1
+    elif last < upper_st and closes[-2] >= hl2:
+        sell += 1
+    else:
+        if last > hl2:
+            buy += 1
+        else:
+            sell += 1
+    # 36 Ichimoku
+    tenkan = (max(highs[-9:]) + min(lows[-9:])) / 2
+    kijun = (max(highs[-26:]) + min(lows[-26:])) / 2
+    senkou_a = (tenkan + kijun) / 2
+    senkou_b = (max(highs[-52:]) + min(lows[-52:])) / 2 if len(highs) >= 52 else senkou_a
+    cloud_top = max(senkou_a, senkou_b)
+    cloud_bottom = min(senkou_a, senkou_b)
+    if last > cloud_top and tenkan > kijun:
+        buy += 1
+    elif last < cloud_bottom and tenkan < kijun:
+        sell += 1
+    else:
+        if last > cloud_top:
+            buy += 1
+        else:
+            sell += 1
+    # 37 Keltner
+    ema20 = ema_calc(closes, 20)
+    kelt_up = ema20 + 1.5 * atr14
+    kelt_dn = ema20 - 1.5 * atr14
+    if last > kelt_up:
+        sell += 1
+    elif last < kelt_dn:
+        buy += 1
+    else:
+        if last > ema20:
+            buy += 1
+        else:
+            sell += 1
