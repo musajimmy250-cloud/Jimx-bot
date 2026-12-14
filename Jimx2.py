@@ -40,3 +40,44 @@ def get_signal(symbol, tf):
     last = closes[-1]
     rsi = calc_rsi(closes, 14)
     ema50 = ema_calc(closes, 50)
+    # 1 RSI
+    if rsi < 30:
+        buy += 1
+    elif rsi > 70:
+        sell += 1
+    else:
+        if rsi > 50:
+            buy += 1
+        else:
+            sell += 1
+    # 2 EMA50
+    if last > ema50:
+        buy += 1
+    else:
+        sell += 1
+    # 3 SMA20
+    sma20 = sum(closes[-20:]) / 20
+    if last > sma20:
+        buy += 1
+    else:
+        sell += 1
+    # 4 MACD
+    macd = ema_calc(closes, 12) - ema_calc(closes, 26)
+    if macd > 0:
+        buy += 1
+    else:
+        sell += 1
+    # 5 Bollinger
+    sma_b = sum(closes[-20:]) / 20
+    std = (sum([(c - sma_b) ** 2 for c in closes[-20:]]) / 20) ** 0.5
+    upper = sma_b + 2 * std
+    lower = sma_b - 2 * std
+    if last < lower:
+        buy += 1
+    elif last > upper:
+        sell += 1
+    else:
+        if last > sma_b:
+            buy += 1
+        else:
+            sell += 1
