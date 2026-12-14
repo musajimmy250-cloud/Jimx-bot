@@ -497,3 +497,58 @@ def get_signal(symbol, tf):
             buy += 1
         else:
             sell += 1
+    # 46 Aroon
+    aroon_up = 0
+    aroon_dn = 0
+    if len(highs) >= 25:
+        idx_high = highs[-25:].index(max(highs[-25:]))
+        idx_low = lows[-25:].index(min(lows[-25:]))
+        aroon_up = (idx_high + 1) / 25 * 100
+        aroon_dn = (idx_low + 1) / 25 * 100
+    if aroon_up > aroon_dn:
+        buy += 1
+    else:
+        sell += 1
+    # 47 Ultimate Oscillator
+    bp_list = []
+    tr_list2 = []
+    for i in range(max(1, len(closes) - 8), len(closes)):
+        bp_list.append(closes[i] - min(lows[i], closes[i - 1]))
+        tr_list2.append(max(highs[i] - lows[i], abs(highs[i] - closes[i - 1]), abs(lows[i] - closes[i - 1])))
+    uo = sum(bp_list) / sum(tr_list2) * 100 if sum(tr_list2) != 0 else 50
+    if uo < 30:
+        buy += 1
+    elif uo > 70:
+        sell += 1
+    else:
+        if uo > 50:
+            buy += 1
+        else:
+            sell += 1
+    # 48 Z-Score
+    mean20 = sum(closes[-20:]) / 20
+    std20 = (sum([(c - mean20) ** 2 for c in closes[-20:]]) / 20) ** 0.5 if len(closes) >= 20 else 1
+    z = (last - mean20) / std20 if std20 != 0 else 0
+    if z < -2:
+        buy += 1
+    elif z > 2:
+        sell += 1
+    else:
+        if z > 0:
+            buy += 1
+        else:
+            sell += 1
+    # FINAL SCORE
+    total = buy + sell
+    score = buy / total * 100 if total else 50
+    if score >= 65:
+        sig = 'STRONG BUY'
+    elif score >= 55:
+        sig = 'BUY'
+    elif score <= 35:
+        sig = 'STRONG SELL'
+    elif score <= 45:
+        sig = 'SELL'
+    else:
+        sig = 'NEUTRAL'
+    return {'symbol': symbol, 'tf': tf, 'price': round(last, 4), 'buy': buy, 'sell': sell, 'score': round(score, 1), 'signal': sig, 'rsi': round(rsi, 1), 'ema': round(ema50, 2)}
