@@ -465,3 +465,79 @@ def _analyze_inner(symbol):
         buy += 1
     else:
         sell += 1
+
+    ad_val = 0
+    for i in range(max(0, len(closes)-10), len(closes)):
+        rng = highs[i]-lows[i] if highs[i] != lows[i] else 1
+        clv = ((closes[i]-lows[i])-(highs[i]-closes[i]))/rng
+        ad_val += clv*(volumes[i] if i < len(volumes) else 0)
+    if ad_val > 0:
+        buy += 1
+    else:
+        sell += 1
+    if len(highs) >= 5:
+        if highs[-3] > highs[-4] and highs[-3] > highs[-2] and highs[-3] > highs[-5] and highs[-3] > highs[-1]:
+            sell += 1
+        elif lows[-3] < lows[-4] and lows[-3] < lows[-2] and lows[-3] < lows[-5] and lows[-3] < lows[-1]:
+            buy += 1
+        else:
+            if last > closes[-2]:
+                buy += 1
+            else:
+                sell += 1
+    else:
+        if last > closes[-2]:
+            buy += 1
+        else:
+            sell += 1
+    swing_hi = max(highs[-10:])
+    swing_lo = min(lows[-10:])
+    if last > swing_hi:
+        buy += 1
+    elif last < swing_lo:
+        sell += 1
+    else:
+        if last > (swing_hi+swing_lo)/2:
+            buy += 1
+        else:
+            sell += 1
+    up_sum = 0
+    dn_sum = 0
+    for i in range(max(1, len(closes)-14), len(closes)):
+        d = closes[i]-closes[i-1]
+        if d > 0:
+            up_sum += d
+        else:
+            dn_sum += -d
+    cmo = 100*(up_sum-dn_sum)/(up_sum+dn_sum) if (up_sum+dn_sum) != 0 else 0
+    if cmo > 0:
+        buy += 1
+    else:
+        sell += 1
+    if adx < 25:
+        return None
+    if vol_now < vol_avg:
+        return None
+    if last != 0 and (atr/last*100) > 0.35:
+        return None
+    max_count = max(buy, sell)
+    strength = get_strength(max_count)
+    if strength < 94:
+        return None
+    if opens and len(opens) >= 1:
+        o = opens[-1]
+        h = highs[-1]
+        l = lows[-1]
+        c = closes[-1]
+        rng = h-l if h != l else 0
+        if rng > 0:
+            upper_wick = h-max(o, c)
+            lower_wick = min(o, c)-l
+            if max(upper_wick, lower_wick)/rng > 0.6:
+                return None
+    if buy >= 35 and buy >= sell:
+        return ("UP", "BUY", strength)
+    elif sell >= 35 and sell > buy:
+        return ("DOWN", "SELL", strength)
+    else:
+        return None
