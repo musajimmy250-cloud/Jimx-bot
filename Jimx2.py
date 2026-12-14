@@ -390,3 +390,57 @@ def get_signal(symbol, tf):
             buy += 1
         else:
             sell += 1
+    # 38 MFI
+    tp_list = [(highs[i] + lows[i] + closes[i]) / 3 for i in range(max(0, len(closes) - 15), len(closes))]
+    pos_flow = 0
+    neg_flow = 0
+    for i in range(1, len(tp_list)):
+        mf = tp_list[i] * (volumes[-len(tp_list) + i] if len(volumes) >= len(tp_list) else 0)
+        if tp_list[i] > tp_list[i - 1]:
+            pos_flow += mf
+        else:
+            neg_flow += mf
+    mfi = 100 - (100 / (1 + pos_flow / neg_flow)) if neg_flow != 0 else 100
+    if mfi < 20:
+        buy += 1
+    elif mfi > 80:
+        sell += 1
+    else:
+        if mfi > 50:
+            buy += 1
+        else:
+            sell += 1
+    # 39 Heikin Ashi
+    ha_close = (highs[-1] + lows[-1] + closes[-1] + closes[-2]) / 4 if len(closes) >= 2 else last
+    ha_open = (closes[-2] + closes[-1]) / 2 if len(closes) >= 2 else last
+    if ha_close > ha_open and closes[-1] > closes[-2]:
+        buy += 1
+    elif ha_close < ha_open and closes[-1] < closes[-2]:
+        sell += 1
+    else:
+        if ha_close > ha_open:
+            buy += 1
+        else:
+            sell += 1
+    # 40 Bull/Bear
+    ema13 = ema_calc(closes, 13)
+    bull = highs[-1] - ema13
+    bear = lows[-1] - ema13
+    if bull > 0 and bear > 0:
+        buy += 1
+    elif bull < 0 and bear < 0:
+        sell += 1
+    else:
+        if bull > abs(bear):
+            buy += 1
+        else:
+            sell += 1
+    # 41 Pivot
+    ph = max(highs[-20:])
+    pl = min(lows[-20:])
+    pc = closes[-20] if len(closes) >= 20 else closes[0]
+    pivot = (ph + pl + pc) / 3
+    if last > pivot:
+        buy += 1
+    else:
+        sell += 1
