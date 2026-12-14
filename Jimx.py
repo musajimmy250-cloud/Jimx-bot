@@ -407,3 +407,61 @@ def _analyze_inner(symbol):
     neg_flow = 0
     for i in range(1, len(tp_list)):
         mf = tp_list[i]*(volumes[-len(tp_list
+
+    ema13 = ema_calc(closes, 13)
+    bull = highs[-1]-ema13
+    bear = lows[-1]-ema13
+    if bull > 0 and bear > 0:
+        buy += 1
+    elif bull < 0 and bear < 0:
+        sell += 1
+    else:
+        if bull > abs(bear):
+            buy += 1
+        else:
+            sell += 1
+    ph = max(highs[-20:])
+    pl = min(lows[-20:])
+    pc = closes[-20] if len(closes) >= 20 else closes[0]
+    pivot = (ph+pl+pc)/3
+    if last > pivot:
+        buy += 1
+    else:
+        sell += 1
+    fib_hi = max(highs[-20:])
+    fib_lo = min(lows[-20:])
+    fib618 = fib_hi-0.618*(fib_hi-fib_lo)
+    if last > fib618:
+        buy += 1
+    else:
+        sell += 1
+    last_hi_idx = 0
+    last_lo_idx = 0
+    for i in range(max(0, len(highs)-14), len(highs)):
+        if highs[i] == max(highs[-14:]):
+            last_hi_idx = i
+        if lows[i] == min(lows[-14:]):
+            last_lo_idx = i
+    aroon_up = ((14-(len(highs)-1-last_hi_idx))/14)*100
+    aroon_dn = ((14-(len(lows)-1-last_lo_idx))/14)*100
+    if aroon_up > 70 and aroon_up > aroon_dn:
+        buy += 1
+    elif aroon_dn > 70 and aroon_dn > aroon_up:
+        sell += 1
+    else:
+        if aroon_up > aroon_dn:
+            buy += 1
+        else:
+            sell += 1
+    cmf_num = 0
+    cmf_den = 0
+    for i in range(max(0, len(closes)-20), len(closes)):
+        rng = highs[i]-lows[i] if highs[i] != lows[i] else 1
+        mfm = ((closes[i]-lows[i])-(highs[i]-closes[i]))/rng
+        cmf_num += mfm*(volumes[i] if i < len(volumes) else 0)
+        cmf_den += volumes[i] if i < len(volumes) else 0
+    cmf = cmf_num/cmf_den if cmf_den != 0 else 0
+    if cmf > 0:
+        buy += 1
+    else:
+        sell += 1
