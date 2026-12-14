@@ -81,3 +81,41 @@ def get_signal(symbol, tf):
             buy += 1
         else:
             sell += 1
+    # 6 Stochastic
+    low14 = min(lows[-14:])
+    high14 = max(highs[-14:])
+    st = (last - low14) / (high14 - low14) * 100 if high14 != low14 else 50
+    if st < 20:
+        buy += 1
+    elif st > 80:
+        sell += 1
+    else:
+        if st > 50:
+            buy += 1
+        else:
+            sell += 1
+    # 7 CCI
+    tp = (highs[-1] + lows[-1] + last) / 3
+    mean_tp = sum([(highs[i] + lows[i] + closes[i]) / 3 for i in range(-20, 0)]) / 20
+    mean_dev = sum([abs((highs[i] + lows[i] + closes[i]) / 3 - mean_tp) for i in range(-20, 0)]) / 20
+    cci = (tp - mean_tp) / (0.015 * mean_dev) if mean_dev != 0 else 0
+    if cci < -100:
+        buy += 1
+    elif cci > 100:
+        sell += 1
+    else:
+        if cci > 0:
+            buy += 1
+        else:
+            sell += 1
+    # 8 Williams %R
+    wr = (high14 - last) / (high14 - low14) * -100 if high14 != low14 else -50
+    if wr < -80:
+        buy += 1
+    elif wr > -20:
+        sell += 1
+    else:
+        if wr < -50:
+            buy += 1
+        else:
+            sell += 1
