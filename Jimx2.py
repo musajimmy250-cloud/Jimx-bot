@@ -119,3 +119,37 @@ def get_signal(symbol, tf):
             buy += 1
         else:
             sell += 1
+    # 9 EMA12 vs EMA26
+    if ema_calc(closes, 12) > ema_calc(closes, 26):
+        buy += 1
+    else:
+        sell += 1
+    # 10 SMA10 vs SMA50
+    sma10 = sum(closes[-10:]) / 10
+    sma50 = sum(closes[-50:]) / 50
+    if sma10 > sma50:
+        buy += 1
+    else:
+        sell += 1
+    # 11 Price vs last 5
+    if last > closes[-5]:
+        buy += 1
+    else:
+        sell += 1
+    # 12 Price vs last 10
+    if last > closes[-10]:
+        buy += 1
+    else:
+        sell += 1
+    # 13 Momentum 10
+    mom = last - closes[-10]
+    if mom > 0:
+        buy += 1
+    else:
+        sell += 1
+    # 14 ROC 12
+    roc = (last - closes[-12]) / closes[-12] * 100
+    if roc > 0:
+        buy += 1
+    else:
+        sell += 1
