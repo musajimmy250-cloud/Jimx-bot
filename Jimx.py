@@ -614,3 +614,41 @@ async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("/start - Start the bot\n/create_account - Get your registration link\n/verify 12345678 - Submit your IQ ID\n/signal - Get a signal (VIP only - 94%+ only)\n/auto - Turn automatic signals ON/OFF (VIP only)\n/status - Check your status\n/win - You won, reset loss streak\n/loss - You lost, record loss\n\nAdmin only:\n/approve TELEGRAM_ID\n/reject TELEGRAM_ID")
 async def create_account(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Create your account here:\n"+REFERRAL_LINK+"\n\nAfter registration, please send:\n/verify YOUR_IQ_ID")
+
+async def verify(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_id = update.effective_user.id
+    if user_id in verified_users:
+        await update.message.reply_text("You are already verified. Please send /signal")
+        return
+    if not context.args:
+        await update.message.reply_text("Please send it like this: /verify 12345678")
+        return
+    iq_id = context.args[0]
+    pending_users[user_id] = iq_id
+    await update.message.reply_text("Your IQ ID "+iq_id+" has been submitted for verification. Please send /status to check your status.")
+    try:
+        await context.bot.send_message(chat_id=ADMIN_ID, text="New verification request. Telegram ID: "+str(user_id)+" IQ ID: "+iq_id)
+    except:
+        pass
+async def status(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_id = update.effective_user.id
+    auto_txt = "ON" if user_id in auto_users else "OFF"
+    if user_id in verified_users:
+        await update.message.reply_text("You are a VIP member. Automatic signals: "+auto_txt+"\nLoss streak: "+str(LOSS_STREAK)+"\nFilters: ON - Only 94%+ signals\nPlease send /signal or /auto")
+    elif user_id in pending_users:
+        await update.message.reply_text("Your verification is still pending. Please wait for approval.")
+    else:
+        await update.message.reply_text("You have not verified yet. Please send /verify YOUR_IQ_ID")
+async def win_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    global LOSS_STREAK, BLOCK_UNTIL
+    LOSS_STREAK = 0
+    BLOCK_UNTIL = None
+    await update.message.reply_text("Nice! Loss streak reset to 0. You are good to continue. Remember: trade only 94%+ signals.")
+async def loss_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    global LOSS_STREAK, BLOCK_UNTIL
+    LOSS_STREAK += 1
+    if LOSS_STREAK >= 2:
+        BLOCK_UNTIL = datetime.now(LAGOS)+timedelta(minutes=30)
+        await update.message.reply_text("2 losses in a row. I don block signals for 30 minutes make you rest. No trade now. After 30 mins, block go clear. Send /win if you win to reset.")
+    else:
+        await update.message.reply_text("Recorded: Loss streak = "+str(LOSS_STREAK)+"/2. One more loss and I go block signals for 30 mins. Take small break, trade only 94%+ next time.")
