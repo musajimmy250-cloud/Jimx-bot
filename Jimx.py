@@ -312,3 +312,65 @@ def _analyze_inner(symbol):
             buy += 1
         else:
             sell += 1
+
+    tr_list = []
+    for i in range(max(1, len(closes)-15), len(closes)):
+        tr_list.append(max(highs[i]-lows[i], abs(highs[i]-closes[i-1]), abs(lows[i]-closes[i-1])))
+    atr14 = sum(tr_list)/len(tr_list) if tr_list else 0
+    plus_dm = 0
+    minus_dm = 0
+    for i in range(max(1, len(closes)-14), len(closes)):
+        up = highs[i]-highs[i-1]
+        dn = lows[i-1]-lows[i]
+        if up > dn and up > 0:
+            plus_dm += up
+        if dn > up and dn > 0:
+            minus_dm += dn
+    if atr14 != 0:
+        plus_di = 100*(plus_dm/14)/atr14
+        minus_di = 100*(minus_dm/14)/atr14
+        dx = 100*abs(plus_di-minus_di)/(plus_di+minus_di) if (plus_di+minus_di) != 0 else 0
+    else:
+        plus_di = 0
+        minus_di = 0
+        dx = 0
+    adx = dx
+    if adx > 25 and plus_di > minus_di:
+        buy += 1
+    elif adx > 25 and minus_di > plus_di:
+        sell += 1
+    else:
+        if last > closes[-2]:
+            buy += 1
+        else:
+            sell += 1
+    if closes[-1] > closes[-2] > closes[-3]:
+        sar = min(lows[-3:])
+        if last > sar:
+            buy += 1
+        else:
+            sell += 1
+    elif closes[-1] < closes[-2] < closes[-3]:
+        sar = max(highs[-3:])
+        if last < sar:
+            sell += 1
+        else:
+            buy += 1
+    else:
+        if last > closes[-2]:
+            buy += 1
+        else:
+            sell += 1
+    atr10 = sum([highs[i]-lows[i] for i in range(max(0, len(highs)-10), len(highs))])/10 if len(highs) >= 10 else atr
+    hl2 = (highs[-1]+lows[-1])/2
+    upper = hl2+3*atr10
+    lower = hl2-3*atr10
+    if last > lower and closes[-2] <= hl2:
+        buy += 1
+    elif last < upper and closes[-2] >= hl2:
+        sell += 1
+    else:
+        if last > hl2:
+            buy += 1
+        else:
+            sell += 1
