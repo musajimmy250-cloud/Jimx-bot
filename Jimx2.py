@@ -199,3 +199,47 @@ def get_signal(symbol, tf):
         buy += 1
     else:
         sell += 1
+    # 21 OBV
+    obv = 0
+    for i in range(1, min(10, len(closes))):
+        if closes[-i] > closes[-i - 1]:
+            obv += volumes[-i] if i < len(volumes) else 0
+        else:
+            obv -= volumes[-i] if i < len(volumes) else 0
+    if obv > 0:
+        buy += 1
+    else:
+        sell += 1
+    # 22 Donchian
+    if last >= max(highs[-20:]):
+        buy += 1
+    elif last <= min(lows[-20:]):
+        sell += 1
+    else:
+        if last > sum(closes[-20:]) / 20:
+            buy += 1
+        else:
+            sell += 1
+    # 23 Avg 20
+    avg20 = sum(closes[-20:]) / 20
+    if last > avg20:
+        buy += 1
+    else:
+        sell += 1
+    # 24 Mid 20
+    mid = (max(highs[-20:]) + min(lows[-20:])) / 2
+    if last > mid:
+        buy += 1
+    else:
+        sell += 1
+    # 25 SMA200
+    sma200 = sum(closes[-200:]) / 200 if len(closes) >= 200 else sma50
+    if last > sma200:
+        buy += 1
+    else:
+        sell += 1
+    # 26 EMA50 vs EMA200
+    if ema_calc(closes, 50) > ema_calc(closes, 200):
+        buy += 1
+    else:
+        sell += 1
