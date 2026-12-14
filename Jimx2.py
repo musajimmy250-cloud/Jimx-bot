@@ -243,3 +243,57 @@ def get_signal(symbol, tf):
         buy += 1
     else:
         sell += 1
+    # 27 RSI + Price
+    if rsi > 50 and last > closes[-5]:
+        buy += 1
+    elif rsi < 50 and last < closes[-5]:
+        sell += 1
+    else:
+        if last > closes[-2]:
+            buy += 1
+        else:
+            sell += 1
+    # 28 MACD double
+    macd1 = ema_calc(closes, 12) - ema_calc(closes, 26)
+    macd2 = ema_calc(closes, 6) - ema_calc(closes, 13)
+    if macd1 > 0 and macd2 > 0:
+        buy += 1
+    elif macd1 < 0 and macd2 < 0:
+        sell += 1
+    else:
+        if macd1 > 0:
+            buy += 1
+        else:
+            sell += 1
+    # 29 Stoch + RSI
+    if st > 50 and rsi > 50:
+        buy += 1
+    elif st < 50 and rsi < 50:
+        sell += 1
+    else:
+        if st > 50:
+            buy += 1
+        else:
+            sell += 1
+    # 30 Body size
+    body = abs(closes[-1] - closes[-2])
+    avg_body = sum([abs(closes[i] - closes[i - 1]) for i in range(max(1, len(closes) - 10), len(closes))]) / 10
+    if body > avg_body and last > closes[-2]:
+        buy += 1
+    elif body > avg_body and last < closes[-2]:
+        sell += 1
+    else:
+        if last > closes[-2]:
+            buy += 1
+        else:
+            sell += 1
+    # 31 Price vs 14
+    if last > closes[-14]:
+        buy += 1
+    else:
+        sell += 1
+    # 32 Price vs low 5
+    if last > min(lows[-5:]):
+        buy += 1
+    else:
+        sell += 1
