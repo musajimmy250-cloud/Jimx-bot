@@ -583,3 +583,34 @@ async def find_strong_signal():
             return pair_name, res
     LAST_PAIR = results[0][0]
     return results[0]
+
+async def auto_loop(app):
+    await asyncio.sleep(10)
+    while True:
+        try:
+            if len(auto_users) > 0:
+                if is_blocked():
+                    await asyncio.sleep(60)
+                    continue
+                found = await find_strong_signal()
+                if found:
+                    pair_name, (trend, direction, strength) = found
+                    msg = build_signal_msg(pair_name, trend, direction, strength)
+                    for uid in list(auto_users):
+                        try:
+                            await app.bot.send_message(chat_id=uid, text="AUTOMATIC SIGNAL:\n\n"+msg)
+                        except:
+                            pass
+                    await asyncio.sleep(300)
+                else:
+                    await asyncio.sleep(300)
+            else:
+                await asyncio.sleep(30)
+        except:
+            await asyncio.sleep(60)
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("Welcome to JimX IQ Signals!\n\nHow to get access:\n1. /create_account - Create your account using my link\n2. /verify YOUR_IQ_ID - Submit your IQ ID for verification\n3. Wait for admin approval\n4. /signal - Receive your signal\n5. /auto - Turn automatic signals ON/OFF\n\nNew: /win - Reset loss streak\n/loss - Record a loss (2 losses = 30min block)\n\nType /help to see all commands.")
+async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("/start - Start the bot\n/create_account - Get your registration link\n/verify 12345678 - Submit your IQ ID\n/signal - Get a signal (VIP only - 94%+ only)\n/auto - Turn automatic signals ON/OFF (VIP only)\n/status - Check your status\n/win - You won, reset loss streak\n/loss - You lost, record loss\n\nAdmin only:\n/approve TELEGRAM_ID\n/reject TELEGRAM_ID")
+async def create_account(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("Create your account here:\n"+REFERRAL_LINK+"\n\nAfter registration, please send:\n/verify YOUR_IQ_ID")
