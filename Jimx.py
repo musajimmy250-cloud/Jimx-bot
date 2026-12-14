@@ -652,3 +652,81 @@ async def loss_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("2 losses in a row. I don block signals for 30 minutes make you rest. No trade now. After 30 mins, block go clear. Send /win if you win to reset.")
     else:
         await update.message.reply_text("Recorded: Loss streak = "+str(LOSS_STREAK)+"/2. One more loss and I go block signals for 30 mins. Take small break, trade only 94%+ next time.")
+
+async def auto_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_id = update.effective_user.id
+    if user_id != ADMIN_ID and user_id not in verified_users:
+        await update.message.reply_text("Automatic signals are for VIP members only. Please complete your verification first by sending /verify.")
+        return
+    if user_id in auto_users:
+        auto_users.remove(user_id)
+        await update.message.reply_text("Automatic signals are now OFF for you.")
+    else:
+        auto_users.add(user_id)
+        await update.message.reply_text("Automatic signals are now ON for you.")
+async def approve(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.effective_user.id != ADMIN_ID:
+        await update.message.reply_text("Only the admin can perform this action.")
+        return
+    if not context.args:
+        await update.message.reply_text("Please send: /approve TELEGRAM_ID")
+        return
+    target = int(context.args[0])
+    if target in pending_users:
+        del pending_users[target]
+        verified_users.add(target)
+        await update.message.reply_text("Approved successfully.")
+        await context.bot.send_message(chat_id=target, text="Congratulations! You are now a VIP member. Please send /signal to receive a signal, or /auto to turn ON automatic signals.")
+    else:
+        await update.message.reply_text("That user is not on the pending list.")
+async def reject(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.effective_user.id != ADMIN_ID:
+        await update.message.reply_text("Only the admin can perform this action.")
+        return
+    if not context.args:
+        await update.message.reply_text("Please send: /reject TELEGRAM_ID")
+        return
+    target = int(context.args[0])
+    if target in pending_users:
+        del pending_users[target]
+        await update.message.reply_text("Rejected.")
+        await context.bot.send_message(chat_id=target, text="Sorry, your IQ ID did not match our referral list. Please register using the correct link and try again.")
+    else:
+        await update.message.reply_text("That user is not on the pending list.")
+async def signal(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_id = update.effective_user.id
+    if user_id not in verified_users:
+        await update.message.reply_text("This feature is for VIP members only. Please complete your verification first by sending /verify.")
+        return
+    if is_blocked():
+        await update.message.reply_text("You are on 30 minutes rest because of 2 losses in a row. No signal now. Rest, no revenge trade. Send /win to reset if you don rest.")
+        return
+    await update.message.reply_text("Analyzing Blitz market with 48 tools + 7 filters...\nPlease wait. Only 94%+ signals go pass.")
+    found = await find_strong_signal()
+    if found is None:
+        next_check = datetime.now(LAGOS)+timedelta(minutes=5)
+        await update.message.reply_text("Market Analysis Complete.\n\nNo signal passed the 7 filters.\nThis na protection, no be error. Better no trade than lose.\n\nNext automatic check: "+next_check.strftime('%I:%M %p'))
+        return
+    pair_name, (trend, direction, strength) = found
+    msg = build_signal_msg(pair_name, trend, direction, strength)
+    await update.message.reply_text(msg+"\n\nAfter trade, send /win or /loss make I track am for you.")
+async def chat_reply(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("Thank you! Please send /help to see what I can do for you.")
+async def on_startup(app):
+    asyncio.create_task(auto_loop(app))
+if __name__ == "__main__":
+    app = ApplicationBuilder().token(TOKEN).read_timeout(60).write_timeout(60).connect_timeout(60).pool_timeout(60).post_init(on_startup).build()
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("help", help_cmd))
+    app.add_handler(CommandHandler("create_account", create_account))
+    app.add_handler(CommandHandler("verify", verify))
+    app.add_handler(CommandHandler("status", status))
+    app.add_handler(CommandHandler("auto", auto_cmd))
+    app.add_handler(CommandHandler("approve", approve))
+    app.add_handler(CommandHandler("reject", reject))
+    app.add_handler(CommandHandler("signal", signal))
+    app.add_handler(CommandHandler("win", win_cmd))
+    app.add_handler(CommandHandler("loss", loss_cmd))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, chat_reply))
+    print("JimX Final 48+7 is running...")
+    app.run_polling()
