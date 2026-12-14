@@ -155,3 +155,87 @@ def _analyze_inner(symbol):
             buy += 1
         else:
             sell += 1
+
+    total_vol = sum(volumes) if volumes else 1
+    vwap = sum([c*v for c, v in zip(closes, volumes)])/total_vol if total_vol else last
+    if last > vwap:
+        buy += 1
+    else:
+        sell += 1
+    support = min(lows[-20:])
+    if abs(last-support)/last*100 < 0.05:
+        buy += 1
+    else:
+        if last > support:
+            buy += 1
+        else:
+            sell += 1
+    resistance = max(highs[-20:])
+    if abs(last-resistance)/last*100 < 0.05:
+        sell += 1
+    else:
+        if last < resistance:
+            sell += 1
+        else:
+            buy += 1
+    if last > closes[-14]:
+        buy += 1
+    else:
+        sell += 1
+    if last > min(lows[-5:]):
+        buy += 1
+    else:
+        sell += 1
+    if last > closes[-26]:
+        buy += 1
+    else:
+        sell += 1
+    roc = (last-closes[-12])/closes[-12]*100
+    if roc > 0:
+        buy += 1
+    else:
+        sell += 1
+    if vol_now > vol_avg and last > closes[-2]:
+        buy += 1
+    elif vol_now > vol_avg and last < closes[-2]:
+        sell += 1
+    else:
+        if last > closes[-2]:
+            buy += 1
+        else:
+            sell += 1
+    obv = 0
+    for i in range(1, min(10, len(closes))):
+        if closes[-i] > closes[-i-1]:
+            obv += volumes[-i] if i < len(volumes) else 0
+        else:
+            obv -= volumes[-i] if i < len(volumes) else 0
+    if obv > 0:
+        buy += 1
+    else:
+        sell += 1
+    atr = sum([highs[i]-lows[i] for i in range(max(0, len(highs)-14), len(highs))])/14 if len(highs) >= 14 else 0
+    if atr > 0 and last > closes[-2]:
+        buy += 1
+    elif atr > 0 and last < closes[-2]:
+        sell += 1
+    else:
+        buy += 1
+    if last >= max(highs[-20:]):
+        buy += 1
+    elif last <= min(lows[-20:]):
+        sell += 1
+    else:
+        if last > sum(closes[-20:])/20:
+            buy += 1
+        else:
+            sell += 1
+    if closes[-1] > closes[-2] > closes[-3]:
+        buy += 1
+    elif closes[-1] < closes[-2] < closes[-3]:
+        sell += 1
+    else:
+        if last > closes[-2]:
+            buy += 1
+        else:
+            sell += 1
