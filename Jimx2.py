@@ -27,7 +27,7 @@ def calc_rsi(prices, period=14):
 def get_signal(symbol, tf):
     buy = 0
     sell = 0
-    url = f"https://api.binance.com/api/v3/klines?symbol={symbol}&interval={tf}&limit=250"
+    url = f"https://data-api.binance.vision/api/v3/klines?symbol={symbol}&interval={tf}&limit=250"
     try:
         with urllib.request.urlopen(url) as r:
             data = json.loads(r.read().decode())
