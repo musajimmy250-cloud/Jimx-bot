@@ -552,3 +552,20 @@ def get_signal(symbol, tf):
     else:
         sig = 'NEUTRAL'
     return {'symbol': symbol, 'tf': tf, 'price': round(last, 4), 'buy': buy, 'sell': sell, 'score': round(score, 1), 'signal': sig, 'rsi': round(rsi, 1), 'ema': round(ema50, 2)}
+symbols = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT', 'ADAUSDT', 'AVAXUSDT', 'LINKUSDT', 'MATICUSDT']
+tfs = ['1h', '4h', '1d']
+results = []
+for s in symbols:
+    for tf in tfs:
+        try:
+            d = get_signal(s, tf)
+            results.append(d)
+            print(f"{d['symbol']} {d['tf']} | Price {d['price']} | {d['signal']} | Score {d['score']}% | Buy {d['buy']} Sell {d['sell']} | RSI {d['rsi']}")
+        except Exception as e:
+            print(f"Error {s} {tf}: {e}")
+print("\n=== TOP BUYS ===")
+for r in sorted(results, key=lambda x: x['score'], reverse=True)[:5]:
+    print(f"{r['symbol']} {r['tf']} - {r['signal']} {r['score']}%")
+print("\n=== TOP SELLS ===")
+for r in sorted(results, key=lambda x: x['score'])[:5]:
+    print(f"{r['symbol']} {r['tf']} - {r['signal']} {r['score']}%")
