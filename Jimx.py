@@ -66,3 +66,92 @@ def is_blocked():
         return True
     BLOCK_UNTIL = None
     return False
+def _analyze_inner(symbol):
+    now_lagos = datetime.now(LAGOS)
+    if 0 <= now_lagos.hour < 5:
+        return None
+    url = "https://query1.finance.yahoo.com/v8/finance/chart/"+symbol+"?range=1d&interval=1m"
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    data = json.loads(urllib.request.urlopen(req, timeout=10).read())
+    q = data["chart"]["result"][0]["indicators"]["quote"][0]
+    closes = [c for c in q["close"] if c is not None]
+    highs = [c for c in q["high"] if c is not None]
+    lows = [c for c in q["low"] if c is not None]
+    volumes = [c for c in q["volume"] if c is not None]
+    opens = [c for c in q["open"] if c is not None]
+    if len(closes) < 50:
+        return None
+    buy = 0
+    sell = 0
+    last = closes[-1]
+    if ema_calc(closes, 9) > ema_calc(closes, 21):
+        buy += 1
+    else:
+        sell += 1
+    sma50 = sum(closes[-50:])/50
+    if last > sma50:
+        buy += 1
+    else:
+        sell += 1
+    rsi = get_rsi(closes, 14)
+    if 50 <= rsi <= 68:
+        buy += 1
+    elif 32 <= rsi < 50:
+        sell += 1
+    elif rsi > 68:
+        sell += 1
+    else:
+        buy += 1
+    if ema_calc(closes, 12)-ema_calc(closes, 26) > 0:
+        buy += 1
+    else:
+        sell += 1
+    lo = min(lows[-14:])
+    hi = max(highs[-14:])
+    st = 100*(last-lo)/(hi-lo) if hi != lo else 50
+    if st > 50:
+        buy += 1
+    else:
+        sell += 1
+    wr = 100*(hi-last)/(hi-lo) if hi != lo else 50
+    if wr < 50:
+        buy += 1
+    else:
+        sell += 1
+    sma10 = sum(closes[-10:])/10
+    std10 = (sum([(c-sma10)**2 for c in closes[-10:]])/10)**0.5
+    if last <= sma10-2*std10:
+        buy += 1
+    elif last >= sma10+2*std10:
+        sell += 1
+    else:
+        if last > sma10:
+            buy += 1
+        else:
+            sell += 1
+    cci = (last-sma10)/(0.015*std10) if std10 != 0 else 0
+    if cci < -100:
+        buy += 1
+    elif cci > 100:
+        sell += 1
+    else:
+        if last > sma10:
+            buy += 1
+        else:
+            sell += 1
+    if last > closes[-2]:
+        buy += 1
+    else:
+        sell += 1
+    vol_avg = sum(volumes[-10:])/10 if volumes else 0
+    vol_now = volumes[-1] if volumes else 0
+    if vol_now > vol_avg:
+        if last > closes[-2]:
+            buy += 1
+        else:
+            sell += 1
+    else:
+        if last > closes[-2]:
+            buy += 1
+        else:
+            sell += 1
