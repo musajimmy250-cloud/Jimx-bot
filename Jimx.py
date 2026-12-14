@@ -239,3 +239,76 @@ def _analyze_inner(symbol):
             buy += 1
         else:
             sell += 1
+
+    if closes[-1] > closes[-2] and closes[-2] < closes[-3]:
+        buy += 1
+    elif closes[-1] < closes[-2] and closes[-2] > closes[-3]:
+        sell += 1
+    else:
+        if last > closes[-2]:
+            buy += 1
+        else:
+            sell += 1
+    if last > closes[-5]:
+        buy += 1
+    else:
+        sell += 1
+    avg20 = sum(closes[-20:])/20
+    if last > avg20:
+        buy += 1
+    else:
+        sell += 1
+    mid = (max(highs[-20:])+min(lows[-20:]))/2
+    if last > mid:
+        buy += 1
+    else:
+        sell += 1
+    sma200 = sum(closes[-200:])/200 if len(closes) >= 200 else sma50
+    if last > sma200:
+        buy += 1
+    else:
+        sell += 1
+    if ema_calc(closes, 50) > ema_calc(closes, 200):
+        buy += 1
+    else:
+        sell += 1
+    if rsi > 50 and last > closes[-5]:
+        buy += 1
+    elif rsi < 50 and last < closes[-5]:
+        sell += 1
+    else:
+        if last > closes[-2]:
+            buy += 1
+        else:
+            sell += 1
+    macd1 = ema_calc(closes, 12)-ema_calc(closes, 26)
+    macd2 = ema_calc(closes, 6)-ema_calc(closes, 13)
+    if macd1 > 0 and macd2 > 0:
+        buy += 1
+    elif macd1 < 0 and macd2 < 0:
+        sell += 1
+    else:
+        if macd1 > 0:
+            buy += 1
+        else:
+            sell += 1
+    if st > 50 and rsi > 50:
+        buy += 1
+    elif st < 50 and rsi < 50:
+        sell += 1
+    else:
+        if st > 50:
+            buy += 1
+        else:
+            sell += 1
+    body = abs(closes[-1]-closes[-2])
+    avg_body = sum([abs(closes[i]-closes[i-1]) for i in range(max(1, len(closes)-10), len(closes))])/10
+    if body > avg_body and last > closes[-2]:
+        buy += 1
+    elif body > avg_body and last < closes[-2]:
+        sell += 1
+    else:
+        if last > closes[-2]:
+            buy += 1
+        else:
+            sell += 1
