@@ -153,3 +153,49 @@ def get_signal(symbol, tf):
         buy += 1
     else:
         sell += 1
+    # 15 Volume up + price up
+    vol_avg = sum(volumes[-10:]) / 10 if volumes else 0
+    vol_now = volumes[-1] if volumes else 0
+    if vol_now > vol_avg and last > closes[-2]:
+        buy += 1
+    elif vol_now > vol_avg and last < closes[-2]:
+        sell += 1
+    else:
+        if last > closes[-2]:
+            buy += 1
+        else:
+            sell += 1
+    # 16 VWAP
+    total_vol = sum(volumes) if volumes else 1
+    vwap = sum([c * v for c, v in zip(closes, volumes)]) / total_vol if total_vol else last
+    if last > vwap:
+        buy += 1
+    else:
+        sell += 1
+    # 17 Support
+    support = min(lows[-20:])
+    if last > support:
+        buy += 1
+    else:
+        sell += 1
+    # 18 Resistance
+    resistance = max(highs[-20:])
+    if last < resistance:
+        sell += 1
+    else:
+        buy += 1
+    # 19 Trend 3 candles
+    if closes[-1] > closes[-2] > closes[-3]:
+        buy += 1
+    elif closes[-1] < closes[-2] < closes[-3]:
+        sell += 1
+    else:
+        if last > closes[-2]:
+            buy += 1
+        else:
+            sell += 1
+    # 20 Last vs 26
+    if last > closes[-26]:
+        buy += 1
+    else:
+        sell += 1
