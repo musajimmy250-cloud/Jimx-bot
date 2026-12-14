@@ -541,3 +541,45 @@ def _analyze_inner(symbol):
         return ("DOWN", "SELL", strength)
     else:
         return None
+
+def analyze_pair(symbol):
+    try:
+        return _analyze_inner(symbol)
+    except:
+        return None
+def build_signal_msg(pair_name, trend, direction, strength):
+    now = datetime.now(LAGOS)
+    entry = now+timedelta(minutes=2)
+    entry = entry.replace(second=0, microsecond=0)
+    l1 = entry+timedelta(minutes=2)
+    l2 = entry+timedelta(minutes=4)
+    l3 = entry+timedelta(minutes=6)
+    direction_display = "BUY" if direction == "BUY" else "SELL"
+    if strength >= 98:
+        advice = "Trade Advice: BIG (Level 1-3) - Filtered"
+    elif strength >= 96:
+        advice = "Trade Advice: HIGH (Level 1-2) - Filtered"
+    else:
+        advice = "Trade Advice: NORMAL (Level 1-2) - Filtered"
+    msg = "JIMX PREMIUM SIGNAL\n\n"+trend+" "+pair_name+" (Blitz - Live / OTC)\nExpiry: 2 Minutes\nEntry Time: "+entry.strftime('%I:%M %p')+"\nDirection: "+direction_display+"\nSignal Strength: "+str(strength)+"%\n"+advice+"\n\nMartingale Levels:\nLevel 1 -> "+l1.strftime('%I:%M %p')+"\nLevel 2 -> "+l2.strftime('%I:%M %p')+"\nLevel 3 -> "+l3.strftime('%I:%M %p')
+    return msg
+async def find_strong_signal():
+    global LAST_PAIR
+    pairs_map = {"EUR/JPY": "EURJPY=X", "USD/JPY": "USDJPY=X", "GBP/JPY": "GBPJPY=X", "NZD/USD": "NZDUSD=X", "AUD/USD": "AUDUSD=X", "CAD/CHF": "CADCHF=X", "SOL/USD": "SOL-USD", "ETH/USD": "ETH-USD"}
+    items = list(pairs_map.items())
+    random.shuffle(items)
+    results = []
+    for pair_name, symbol in items:
+        res = await asyncio.to_thread(analyze_pair, symbol)
+        if res is None:
+            continue
+        results.append((pair_name, res))
+    if not results:
+        return None
+    results.sort(key=lambda x: x[1][2], reverse=True)
+    for pair_name, res in results:
+        if pair_name != LAST_PAIR:
+            LAST_PAIR = pair_name
+            return pair_name, res
+    LAST_PAIR = results[0][0]
+    return results[0]
