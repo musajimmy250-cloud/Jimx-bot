@@ -406,8 +406,8 @@ def _analyze_inner(symbol):
     pos_flow = 0
     neg_flow = 0
     for i in range(1, len(tp_list)):
-                vol = volumes[-len(tp_list)+i] if len(volumes) >= len(tp_list) else 0
-        mf = tp_list[i] * vol
+         vol=volumes[-len(tp_list)+i] if      len(volumes)>= len(tp_list) else 0
+         mf = tp_list[i] * vol
 
     ema13 = ema_calc(closes, 13)
     bull = highs[-1]-ema13
