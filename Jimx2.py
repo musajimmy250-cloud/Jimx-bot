@@ -444,3 +444,56 @@ def get_signal(symbol, tf):
         buy += 1
     else:
         sell += 1
+    # 42 Fractals
+    bull_frac = False
+    bear_frac = False
+    if len(highs) >= 5:
+        if highs[-3] > highs[-5] and highs[-3] > highs[-4] and highs[-3] > highs[-2] and highs[-3] > highs[-1]:
+            bear_frac = True
+        if lows[-3] < lows[-5] and lows[-3] < lows[-4] and lows[-3] < lows[-2] and lows[-3] < lows[-1]:
+            bull_frac = True
+    if bull_frac:
+        buy += 1
+    elif bear_frac:
+        sell += 1
+    else:
+        if last > closes[-2]:
+            buy += 1
+        else:
+            sell += 1
+    # 43 VWMA
+    vwma_num = sum([closes[i] * volumes[i] for i in range(max(0, len(closes) - 20), len(closes))])
+    vwma_den = sum([volumes[i] for i in range(max(0, len(closes) - 20), len(closes))])
+    vwma = vwma_num / vwma_den if vwma_den != 0 else last
+    if last > vwma:
+        buy += 1
+    else:
+        sell += 1
+    # 44 CMF
+    mf_list = []
+    for i in range(max(0, len(closes) - 20), len(closes)):
+        rng = highs[i] - lows[i]
+        mfm = ((closes[i] - lows[i]) - (highs[i] - closes[i])) / rng if rng != 0 else 0
+        mf_list.append(mfm * volumes[i])
+    vol20 = sum([volumes[i] for i in range(max(0, len(closes) - 20), len(closes))])
+    cmf = sum(mf_list) / vol20 if vol20 != 0 else 0
+    if cmf > 0:
+        buy += 1
+    else:
+        sell += 1
+    # 45 Stoch RSI
+    rsi_list = []
+    for i in range(max(0, len(closes) - 20), len(closes)):
+        rsi_list.append(calc_rsi(closes[:i + 1], 14))
+    min_rsi = min(rsi_list) if rsi_list else 0
+    max_rsi = max(rsi_list) if rsi_list else 1
+    stoch_rsi = (rsi - min_rsi) / (max_rsi - min_rsi) * 100 if max_rsi != min_rsi else 50
+    if stoch_rsi < 20:
+        buy += 1
+    elif stoch_rsi > 80:
+        sell += 1
+    else:
+        if stoch_rsi > 50:
+            buy += 1
+        else:
+            sell += 1
