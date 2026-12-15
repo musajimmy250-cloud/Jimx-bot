@@ -515,7 +515,7 @@ def _analyze_inner(symbol):
         buy += 1
     else:
         sell += 1
-    if adx < 25:
+    if adx < 30:
         return None
     if vol_now < vol_avg:
         return None
@@ -523,7 +523,7 @@ def _analyze_inner(symbol):
         return None
     max_count = max(buy, sell)
     strength = get_strength(max_count)
-    if strength < 88:
+    if strength < 92:
         return None
     if opens and len(opens) >= 1:
         o = opens[-1]
