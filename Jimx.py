@@ -335,9 +335,9 @@ def _analyze_inner(symbol):
         minus_di = 0
         dx = 0
     adx = dx
-    if adx > 25 and plus_di > minus_di:
+    if adx > 30 and plus_di > minus_di:
         buy += 1
-    elif adx > 25 and minus_di > plus_di:
+    elif adx > 30 and minus_di > plus_di:
         sell += 1
     else:
         if last > closes[-2]:
