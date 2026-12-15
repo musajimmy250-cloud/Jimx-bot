@@ -70,7 +70,7 @@ def _analyze_inner(symbol):
     now_lagos = datetime.now(LAGOS)
     if 0 <= now_lagos.hour < 5:
         return None
-    url = "https://query1.finance.yahoo.com/v8/finance/chart/"+symbol+"?range=1d&interval=1m"
+    url = "https://query1.finance.yahoo.com/v8/finance/chart/"+symbol+"?range=5d&interval=5m"
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     data = json.loads(urllib.request.urlopen(req, timeout=10).read())
     q = data["chart"]["result"][0]["indicators"]["quote"][0]
