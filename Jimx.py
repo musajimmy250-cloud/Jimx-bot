@@ -523,7 +523,7 @@ def _analyze_inner(symbol):
         return None
     max_count = max(buy, sell)
     strength = get_strength(max_count)
-    if strength < 94:
+    if strength < 88:
         return None
     if opens and len(opens) >= 1:
         o = opens[-1]
@@ -612,7 +612,7 @@ async def auto_loop(app):
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Welcome to JimX IQ Signals!\n\nHow to get access:\n1. /create_account - Create your account using my link\n2. /verify YOUR_IQ_ID - Submit your IQ ID for verification\n3. Wait for admin approval\n4. /signal - Receive your signal\n5. /auto - Turn automatic signals ON/OFF\n\nNew: /win - Reset loss streak\n/loss - Record a loss (2 losses = 30min block)\n\nType /help to see all commands.")
 async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("/start - Start the bot\n/create_account - Get your registration link\n/verify 12345678 - Submit your IQ ID\n/signal - Get a signal (VIP only - 94%+ only)\n/auto - Turn automatic signals ON/OFF (VIP only)\n/status - Check your status\n/win - You won, reset loss streak\n/loss - You lost, record loss\n\nAdmin only:\n/approve TELEGRAM_ID\n/reject TELEGRAM_ID")
+    await update.message.reply_text("/start - Start the bot\n/create_account - Get your registration link\n/verify 12345678 - Submit your IQ ID\n/signal - Get a signal (VIP only - 88%+ only)\n/auto - Turn automatic signals ON/OFF (VIP only)\n/status - Check your status\n/win - You won, reset loss streak\n/loss - You lost, record loss\n\nAdmin only:\n/approve TELEGRAM_ID\n/reject TELEGRAM_ID")
 async def create_account(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Create your account here:\n"+REFERRAL_LINK+"\n\nAfter registration, please send:\n/verify YOUR_IQ_ID")
 
@@ -635,7 +635,7 @@ async def status(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
     auto_txt = "ON" if user_id in auto_users else "OFF"
     if user_id in verified_users:
-        await update.message.reply_text("You are a VIP member. Automatic signals: "+auto_txt+"\nLoss streak: "+str(LOSS_STREAK)+"\nFilters: ON - Only 94%+ signals\nPlease send /signal or /auto")
+        await update.message.reply_text("You are a VIP member. Automatic signals: "+auto_txt+"\nLoss streak: "+str(LOSS_STREAK)+"\nFilters: ON - Only 88%+ signals\nPlease send /signal or /auto")
     elif user_id in pending_users:
         await update.message.reply_text("Your verification is still pending. Please wait for approval.")
     else:
@@ -644,7 +644,7 @@ async def win_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     global LOSS_STREAK, BLOCK_UNTIL
     LOSS_STREAK = 0
     BLOCK_UNTIL = None
-    await update.message.reply_text("Nice! Loss streak reset to 0. You are good to continue. Remember: trade only 94%+ signals.")
+    await update.message.reply_text("Nice! Loss streak reset to 0. You are good to continue. Remember: trade only 88%+ signals.")
 async def loss_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     global LOSS_STREAK, BLOCK_UNTIL
     LOSS_STREAK += 1
@@ -652,7 +652,7 @@ async def loss_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         BLOCK_UNTIL = datetime.now(LAGOS)+timedelta(minutes=30)
         await update.message.reply_text("2 losses in a row. I don block signals for 30 minutes make you rest. No trade now. After 30 mins, block go clear. Send /win if you win to reset.")
     else:
-        await update.message.reply_text("Recorded: Loss streak = "+str(LOSS_STREAK)+"/2. One more loss and I go block signals for 30 mins. Take small break, trade only 94%+ next time.")
+        await update.message.reply_text("Recorded: Loss streak = "+str(LOSS_STREAK)+"/2. One more loss and I go block signals for 30 mins. Take small break, trade only 88%+ next time.")
 
 async def auto_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
@@ -702,7 +702,7 @@ async def signal(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if is_blocked():
         await update.message.reply_text("You are on 30 minutes rest because of 2 losses in a row. No signal now. Rest, no revenge trade. Send /win to reset if you don rest.")
         return
-    await update.message.reply_text("Analyzing Blitz market with 48 tools + 7 filters...\nPlease wait. Only 94%+ signals go pass.")
+    await update.message.reply_text("Analyzing Blitz market with 48 tools + 7 filters...\nPlease wait. Only 88%+ signals go pass.")
     found = await find_strong_signal()
     if found is None:
         next_check = datetime.now(LAGOS)+timedelta(minutes=5)
