@@ -594,8 +594,7 @@ async def auto_loop(app):
                                 if is_blocked():
                     await asyncio.sleep(60)
                     continue
-                                if is_big_news_now()[0]: await asyncio.sleep(60); continue
-                found = await find_strong_signal()
+                                                if is_big_news_now()[0]: continue found=await find_strong_signal()
                 if found:
                     pair_name, (trend, direction, strength) = found
                     msg = build_signal_msg(pair_name, trend, direction, strength)
