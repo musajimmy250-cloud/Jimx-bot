@@ -1,4 +1,3 @@
-from news_filter import is_big_news_now
 import os, urllib.request, json, asyncio, random
 from datetime import datetime, timedelta
 from threading import Thread
@@ -591,10 +590,10 @@ async def auto_loop(app):
     while True:
         try:
             if len(auto_users) > 0:
-                                if is_blocked():
+                if is_blocked():
                     await asyncio.sleep(60)
                     continue
-                                                if is_big_news_now()[0]: continue found=await find_strong_signal()
+                found = await find_strong_signal()
                 if found:
                     pair_name, (trend, direction, strength) = found
                     msg = build_signal_msg(pair_name, trend, direction, strength)
