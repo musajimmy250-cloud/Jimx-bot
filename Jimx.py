@@ -591,7 +591,12 @@ async def auto_loop(app):
     while True:
         try:
             if len(auto_users) > 0:
-                if is_blocked():
+                                if is_blocked():
+                    await asyncio.sleep(60)
+                    continue
+                is_news, news_time = is_big_news_now()
+                if is_news:
+                    print(f"NO TRADE - Big News at {news_time}")
                     await asyncio.sleep(60)
                     continue
                 found = await find_strong_signal()
