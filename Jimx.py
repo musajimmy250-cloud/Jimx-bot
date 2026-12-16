@@ -1,4 +1,5 @@
 import os, urllib.request, json, asyncio, random
+from news_filter import is_big_news_now
 from datetime import datetime, timedelta
 from threading import Thread
 from flask import Flask
@@ -566,6 +567,9 @@ def build_signal_msg(pair_name, trend, direction, strength):
     return msg
 async def find_strong_signal():
     global LAST_PAIR
+    is_news, _ = is_big_news_now()
+    if is_news:
+        return None
     pairs_map = {"EUR/JPY": "EURJPY=X", "USD/JPY": "USDJPY=X", "GBP/JPY": "GBPJPY=X", "NZD/USD": "NZDUSD=X", "AUD/USD": "AUDUSD=X", "CAD/CHF": "CADCHF=X", "SOL/USD": "SOL-USD", "ETH/USD": "ETH-USD"}
     items = list(pairs_map.items())
     random.shuffle(items)
