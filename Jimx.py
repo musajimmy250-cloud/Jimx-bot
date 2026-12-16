@@ -1,3 +1,4 @@
+from news_filter import is_big_news_now
 import os, urllib.request, json, asyncio, random
 from datetime import datetime, timedelta
 from threading import Thread
