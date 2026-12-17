@@ -576,6 +576,9 @@ async def find_strong_signal():
     random.shuffle(items)
     results = []
     for pair_name, symbol in items:
+        blocked, reason = is_pair_blocked(pair_name, 2)
+        if blocked:
+            continue
         res = await asyncio.to_thread(analyze_pair, symbol)
         if res is None:
             continue
@@ -606,6 +609,12 @@ async def auto_loop(app):
                 for count in range(1, 5):
                     if count > 1:
                         await asyncio.sleep(120)
+                        is_news, _ = is_big_news_now()
+                        if is_news:
+                            continue
+                        blocked, _ = is_pair_blocked(pair_name, 2)
+                        if blocked:
+                            break
                         res = await analyze_pair(PAIRS_MAP[pair_name])
                         if not res:
                             continue
