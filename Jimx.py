@@ -615,7 +615,8 @@ async def auto_loop(app):
                             break
                         sym = {"EUR/JPY": "EURJPY=X", "USD/JPY": "USDJPY=X", "GBP/JPY": "GBPJPY=X", "NZD/USD": "NZDUSD=X", "AUD/USD": "AUDUSD=X", "CAD/CHF": "CADCHF=X", "SOL/USD": "SOL-USD", "ETH/USD": "ETH-USD"}[pair_name]
                         res = await analyze_pair(sym)
-                         or (trend, direction, strength)
+if res is None:
+    res = (trend, direction, strength)
                         trend2, direction2, strength2 = res
                         direction = direction2
                         strength = strength2
