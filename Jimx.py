@@ -550,21 +550,18 @@ def analyze_pair(symbol):
         return _analyze_inner(symbol)
     except:
         return None
-def build_signal_msg(pair_name, trend, direction, strength):
+def build_signal_msg(pair_name, trend, direction, strength, count=1):
     now = datetime.now(LAGOS)
-    entry = now+timedelta(minutes=2)
+    entry = now + timedelta(minutes=2)
     entry = entry.replace(second=0, microsecond=0)
-    l1 = entry+timedelta(minutes=2)
-    l2 = entry+timedelta(minutes=4)
-    l3 = entry+timedelta(minutes=6)
-    direction_display = "BUY" if direction == "BUY" else "SELL"
-    if strength >= 98:
-        advice = "Trade Advice: BIG (Level 1-3) - Filtered"
-    elif strength >= 96:
-        advice = "Trade Advice: HIGH (Level 1-2) - Filtered"
-    else:
-        advice = "Trade Advice: NORMAL (Level 1-2) - Filtered"
-    msg = "JIMX PREMIUM SIGNAL\n\n"+trend+" "+pair_name+" (Blitz - Live / OTC)\nExpiry: 2 Minutes\nEntry Time: "+entry.strftime('%I:%M %p')+"\nDirection: "+direction_display+"\nSignal Strength: "+str(strength)+"%\n"+advice+"\n\nMartingale Levels:\nLevel 1 -> "+l1.strftime('%I:%M %p')+"\nLevel 2 -> "+l2.strftime('%I:%M %p')+"\nLevel 3 -> "+l3.strftime('%I:%M %p')
+    end = entry + timedelta(minutes=2)
+    arrow = "🟢 CALL (UP)" if direction == "BUY" else "🔴 PUT (DOWN)"
+    msg = "🔥 JIMX SIGNAL - " + str(count) + "/4\n\n"
+    msg += "Pair: " + pair_name + "\n"
+    msg += "Direction: " + arrow + "\n"
+    msg += "Time: " + entry.strftime('%I:%M %p') + "\n"
+    msg += "Expiry: 2 Min\n"
+    msg += "Entry: " + entry.strftime('%I:%M %p') + " - " + end.strftime('%I:%M %p')
     return msg
 async def find_strong_signal():
     global LAST_PAIR
