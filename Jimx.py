@@ -608,9 +608,7 @@ async def auto_loop(app):
                     if count > 1:
                         await asyncio.sleep(120)
                         
-                                    blocked, _ = is_pair_blocked(pair)
-            if blocked:
-                break
+                                    
                         sym = {"EUR/JPY": "EURJPY=X", "USD/JPY": "USDJPY=X", "GBP/JPY": "GBPJPY=X", "NZD/USD": "NZDUSD=X", "AUD/USD": "AUDUSD=X", "CAD/CHF": "CADCHF=X", "SOL/USD": "SOL-USD", "ETH/USD": "ETH-USD"}[pair_name]
                         res = await analyze_pair(sym)
 
