@@ -607,9 +607,7 @@ async def auto_loop(app):
                 for count in range(1, 5):
                     if count >= 1:
                         await asyncio.sleep(120)
-                        is_news, _ = is_big_news_now()
-                        if is_news:
-                            continue
+                        
                         blocked, _ = is_pair_blocked(pair_name, 2)
                         if blocked:
                             break
