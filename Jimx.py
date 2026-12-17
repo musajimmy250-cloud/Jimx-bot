@@ -592,23 +592,7 @@ async def find_strong_signal():
             return pair_name, res
     LAST_PAIR = results[0][0]
     return results[0]
-async def check_result(app, pair_name, direction, entry_price, count):
-    await asyncio.sleep(120)
-    try:
-        res2 = await asyncio.to_thread(analyze_pair, PAIRS_MAP[pair_name])
-        if not res2:
-            return
-        close_price = res2[0] if isinstance(res2, tuple) else 0
-    except:
-        return
-    win = (close_price > entry_price) if direction == "UP" else (close_price < entry_price)
-    emoji = "✅ WIN" if win else "❌ LOSS"
-    txt = f"{emoji} — {pair_name} {count}/4 {direction}\nEntry: {entry_price} → Close: {close_price}"
-    for uid in list(auto_users):
-        try:
-            await app.bot.send_message(chat_id=uid, text=txt)
-        except:
-            pass
+
 async def auto_loop(app):
     # 4x FOLLOW MODE - 4 signals per pair, win or loss
     while True:
@@ -645,8 +629,7 @@ async def auto_loop(app):
                             await app.bot.send_message(chat_id=uid, text=msg)
                         except:
                             pass
-    
-    if count < 4:
+                    if count < 4:
                         await asyncio.sleep(120)
                 await asyncio.sleep(60)
             else:
