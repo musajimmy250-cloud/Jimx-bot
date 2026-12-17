@@ -1,3 +1,4 @@
+from pair_filter import is_pair_blocked
 import os, urllib.request, json, asyncio, random
 from news_filter import is_big_news_now
 from datetime import datetime, timedelta
