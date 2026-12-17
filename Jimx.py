@@ -608,9 +608,7 @@ async def auto_loop(app):
                     if count > 1:
                         await asyncio.sleep(120)
                         
-                        blocked, _ = is_pair_blocked(pair_name, 2)
-                        if blocked:
-                            break
+                        pass
                         sym = {"EUR/JPY": "EURJPY=X", "USD/JPY": "USDJPY=X", "GBP/JPY": "GBPJPY=X", "NZD/USD": "NZDUSD=X", "AUD/USD": "AUDUSD=X", "CAD/CHF": "CADCHF=X", "SOL/USD": "SOL-USD", "ETH/USD": "ETH-USD"}[pair_name]
                         res = await analyze_pair(sym)
 
@@ -624,11 +622,7 @@ async def auto_loop(app):
                             await app.bot.send_message(chat_id=uid, text=msg)
                         except:
                             pass
-                    if count < 4:
-                        await asyncio.sleep(120)
-                await asyncio.sleep(60)
-            else:
-                await asyncio.sleep(30)
+                    
         except:
             await asyncio.sleep(30)
 
