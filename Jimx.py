@@ -620,8 +620,7 @@ res = await analyze_pair(sym)
                         direction = direction2
                         strength = strength2
                         trend = trend2
-                    msg = build_signal_msg(pair_name, trend, direction, strength)
-                    msg = msg + f"\nSignal {count}/4 for {pair_name}"
+                    msg = build_signal_msg(pair_name, trend, direction, strength, count)
                     for uid in list(auto_users):
                         try:
                             await app.bot.send_message(chat_id=uid, text=msg)
