@@ -624,7 +624,7 @@ async def auto_loop(app):
                             pass
                     
         except:
-                    except:
+                    
             pass
 
         if count < 4:
