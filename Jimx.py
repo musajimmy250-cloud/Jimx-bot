@@ -525,7 +525,7 @@ def _analyze_inner(symbol):
         return None
     max_count = max(buy, sell)
     strength = get_strength(max_count)
-    if strength < 88:
+    if strength < 92:
         return None
     if opens and len(opens) >= 1:
         o = opens[-1]
