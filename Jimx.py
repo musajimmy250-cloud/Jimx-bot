@@ -605,7 +605,7 @@ async def auto_loop(app):
                     continue
                 pair_name, (trend, direction, strength) = found
                 for count in range(1, 5):
-                    if count >= 1:
+                    if count > 1:
                         await asyncio.sleep(120)
                         
                         blocked, _ = is_pair_blocked(pair_name, 2)
