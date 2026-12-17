@@ -645,8 +645,7 @@ async def auto_loop(app):
                             await app.bot.send_message(chat_id=uid, text=msg)
                         except:
                             pass
-    entry = analyze_pair(PAIRS_MAP[pair_name])
-    asyncio.create_task(check_result(app, pair_name, direction2, entry[0] if entry else 0, count))
+    
     if count < 4:
                         await asyncio.sleep(120)
                 await asyncio.sleep(60)
