@@ -23,6 +23,9 @@ JPY_BEAST = [
 ]
 
 def is_pair_blocked(pair, expiry_minutes=5):
+    # TEMP OFF - to test if filter dey block all signals
+    return False, None
+
     now = datetime.now(timezone.utc) + timedelta(hours=1)  # Lagos time
     current = now.hour * 60 + now.minute
 
@@ -33,4 +36,6 @@ def is_pair_blocked(pair, expiry_minutes=5):
 
     morning_start = 9 * 60
     morning_end = 11 * 60
-    afternoon_start = 13
+    afternoon_start = 13 * 60
+    afternoon_end = 14 * 60
+    evening_start = 18 * 60 +
