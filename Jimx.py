@@ -591,7 +591,7 @@ async def find_strong_signal():
     return results[0]
 
 async def auto_loop(app):
-    await asyncio.sleep(10)
+    # 4x FOLLOW MODE - 4 signals per pair, win or loss
     while True:
         try:
             if len(auto_users) > 0:
@@ -599,21 +599,35 @@ async def auto_loop(app):
                     await asyncio.sleep(60)
                     continue
                 found = await find_strong_signal()
-                if found:
-                    pair_name, (trend, direction, strength) = found
+                if not found:
+                    await asyncio.sleep(30)
+                    continue
+                pair_name, trend, direction, strength = found
+                for count in range(1, 5):
+                    if count > 1:
+                        await asyncio.sleep(120)
+                        res = await analyze_pair(PAIRS_MAP[pair_name])
+                        if not res:
+                            continue
+                        trend2, direction2, strength2 = res
+                        direction = direction2
+                        strength = strength2
+                        trend = trend2
                     msg = build_signal_msg(pair_name, trend, direction, strength)
+                    msg = msg + f"\nSignal {count}/4 for {pair_name}"
                     for uid in list(auto_users):
                         try:
-                            await app.bot.send_message(chat_id=uid, text="AUTOMATIC SIGNAL:\n\n"+msg)
+                            await app.bot.send_message(chat_id=uid, text=msg)
                         except:
                             pass
-                    await asyncio.sleep(300)
-                else:
-                    await asyncio.sleep(300)
+                    if count < 4:
+                        await asyncio.sleep(120)
+                await asyncio.sleep(60)
             else:
                 await asyncio.sleep(30)
         except:
-            await asyncio.sleep(60)
+            await asyncio.sleep(30)
+
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Welcome to JimX IQ Signals!\n\nHow to get access:\n1. /create_account - Create your account using my link\n2. /verify YOUR_IQ_ID - Submit your IQ ID for verification\n3. Wait for admin approval\n4. /signal - Receive your signal\n5. /auto - Turn automatic signals ON/OFF\n\nNew: /win - Reset loss streak\n/loss - Record a loss (2 losses = 30min block)\n\nType /help to see all commands.")
 async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
