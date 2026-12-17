@@ -615,7 +615,8 @@ async def auto_loop(app):
                         blocked, _ = is_pair_blocked(pair_name, 2)
                         if blocked:
                             break
-                        res = await analyze_pair(PAIRS_MAP[pair_name])
+                        sym = {"EUR/JPY": "EURJPY=X", "USD/JPY": "USDJPY=X", "GBP/JPY": "GBPJPY=X", "NZD/USD": "NZDUSD=X", "AUD/USD": "AUDUSD=X", "CAD/CHF": "CADCHF=X", "SOL/USD": "SOL-USD", "ETH/USD": "ETH-USD"}[pair_name]
+res = await analyze_pair(sym)
                         if not res:
                             continue
                         trend2, direction2, strength2 = res
