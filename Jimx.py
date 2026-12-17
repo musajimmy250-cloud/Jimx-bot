@@ -558,6 +558,7 @@ def build_signal_msg(pair_name, trend, direction, strength, count=1):
     arrow = "🟢 CALL (UP)" if direction == "BUY" else "🔴 PUT (DOWN)"
     msg = "🔥 JIMX SIGNAL - " + str(count) + "/4\n\n"
     msg += "Pair: " + pair_name + "\n"
+    msg += "Strength: " + str(strength) + "%\n"
     msg += "Direction: " + arrow + "\n"
     msg += "Time: " + entry.strftime('%I:%M %p') + "\n"
     msg += "Expiry: 2 Min\n"
