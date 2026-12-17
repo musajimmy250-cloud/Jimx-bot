@@ -603,7 +603,7 @@ async def auto_loop(app):
                 if not found:
                     await asyncio.sleep(30)
                     continue
-                pair_name, trend, direction, strength = found
+                pair_name, (trend, direction, strength) = found
                 for count in range(1, 5):
                     if count >= 1:
                         await asyncio.sleep(120)
