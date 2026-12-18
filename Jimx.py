@@ -547,7 +547,8 @@ def _analyze_inner(symbol):
         return None
     if vol_now < vol_avg:
         return None
-  if last != 0 and (atr/last*100) > 0.35:
+      atr_pct = (atr / last * 100) if last != 0 else 0
+    if atr_pct > 0.35:
         return None
     max_count = max(buy, sell)
     strength = get_strength(max_count)
@@ -562,8 +563,9 @@ def _analyze_inner(symbol):
         if rng > 0:
             upper_wick = h-max(o, c)
             lower_wick = min(o, c)-l
-            if max(upper_wick, lower_wick)/rng > 0.6:
-                return None
+                wick_max =max(upper_wick, lower_wick)
+    if wick_max / rng > 0.6:
+        return None
     if buy >= 35 and buy >= sell:
         return ("UP", "BUY", strength)
     elif sell >= 35 and sell > buy:
