@@ -623,10 +623,8 @@ async def auto_loop(app):
                         except:
                             pass
                     
-        except:
-                    
-            pass
-
+        except Exception as e:
+    print(f"LOOP ERROR: {e}")
         await asyncio.sleep(30)
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
