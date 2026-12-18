@@ -537,7 +537,9 @@ def _analyze_inner(symbol):
         else:
             sell += 1
       
- if ema_calc(closes,5)>ema_calc(closes, 13):
+    ema_fast = ema_calc(closes, 5)
+    ema_slow = ema_calc(closes, 13)
+    if ema_fast > ema_slow:
         buy += 1
     else:
         sell += 1
