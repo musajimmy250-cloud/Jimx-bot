@@ -516,39 +516,11 @@ def _analyze_inner(symbol):
         buy += 1
     else:
         sell += 1
-    mfi_up = 0
-    mfi_dn = 0
-    for i in range(1, min(14, len(closes))):
-        tp_now = (highs[-i]+lows[-i]+closes[-i])/3
-        tp_prev = (highs[-i-1]+lows[-i-1]+closes[-i-1])/3
-        mf_val = tp_now*(volumes[-i] if i < len(volumes) else 0)
-        if tp_now > tp_prev:
-              mfi_up += mf_val
-        else:
-              mfi_dn += mf_val
-    mfi = 100-(100/(1+mfi_up/mfi_dn)) if mfi_dn != 0 else 50
-    if mfi < 20:
-        buy += 1
-    elif mfi > 80:
-        sell += 1
-    else:
-        if mfi > 50:
-            buy += 1
-        else:
-            sell += 1
-      
-    ema_fast = ema_calc(closes, 5)
-    ema_slow = ema_calc(closes, 13)
-    if ema_fast > ema_slow:
-        buy += 1
-    else:
-        sell += 1
     if adx < 30:
         return None
     if vol_now < vol_avg:
         return None
-      atr_pct = (atr / last * 100) if last != 0 else 0
-    if atr_pct > 0.35:
+    if last != 0 and (atr/last*100) > 0.35:
         return None
     max_count = max(buy, sell)
     strength = get_strength(max_count)
@@ -563,9 +535,8 @@ def _analyze_inner(symbol):
         if rng > 0:
             upper_wick = h-max(o, c)
             lower_wick = min(o, c)-l
-                wick_max =max(upper_wick, lower_wick)
-    if wick_max / rng > 0.6:
-        return None
+            if max(upper_wick, lower_wick)/rng > 0.6:
+                return None
     if buy >= 35 and buy >= sell:
         return ("UP", "BUY", strength)
     elif sell >= 35 and sell > buy:
