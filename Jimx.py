@@ -620,8 +620,7 @@ async def auto_loop(app):
                     for uid in list(auto_users):
                         try:
                             await app.bot.send_message(chat_id=uid, text=msg)
-                        except:
-                            pass
+                        
                     
         except Exception as e:
             print(f"LOOP ERROR: {e}")
