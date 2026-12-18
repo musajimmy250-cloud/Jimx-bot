@@ -620,14 +620,14 @@ async def auto_loop(app):
                     for uid in list(auto_users):
                         try:
                             await app.bot.send_message(chat_id=uid, text=msg)
-                        
+                        except:
+                            pass
                     
-        except Exception as e:
-            print(f"LOOP ERROR: {e}")
-            await asyncio.sleep(30)
-        except Exception as e:
-            print(f"OUTER ERROR: {e}")
-            await asyncio.sleep(30)           
+        except:
+                    
+            pass
+
+        await asyncio.sleep(30)
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Welcome to JimX IQ Signals!\n\nHow to get access:\n1. /create_account - Create your account using my link\n2. /verify YOUR_IQ_ID - Submit your IQ ID for verification\n3. Wait for admin approval\n4. /signal - Receive your signal\n5. /auto - Turn automatic signals ON/OFF\n\nNew: /win - Reset loss streak\n/loss - Record a loss (2 losses = 30min block)\n\nType /help to see all commands.")
