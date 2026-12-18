@@ -624,8 +624,8 @@ async def auto_loop(app):
                             pass
                     
         except Exception as e:
-    print(f"LOOP ERROR: {e}")
-        await asyncio.sleep(30)
+            print(f"LOOP ERROR: {e}")
+            await asyncio.sleep(30)
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Welcome to JimX IQ Signals!\n\nHow to get access:\n1. /create_account - Create your account using my link\n2. /verify YOUR_IQ_ID - Submit your IQ ID for verification\n3. Wait for admin approval\n4. /signal - Receive your signal\n5. /auto - Turn automatic signals ON/OFF\n\nNew: /win - Reset loss streak\n/loss - Record a loss (2 losses = 30min block)\n\nType /help to see all commands.")
