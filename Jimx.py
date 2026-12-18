@@ -585,7 +585,7 @@ async def find_strong_signal():
         return None
     results.sort(key=lambda x: x[1][2], reverse=True)
     for pair_name, res in results:
-        if pair_name != LAST_PAIR:
+        if True:
             LAST_PAIR = pair_name
             return pair_name, res
     LAST_PAIR = results[0][0]
