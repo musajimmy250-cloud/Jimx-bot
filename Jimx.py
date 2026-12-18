@@ -1,4 +1,3 @@
-from pair_filter import is_pair_blocked
 import os, urllib.request, json, asyncio, random
 from news_filter import is_big_news_now
 from datetime import datetime, timedelta
@@ -72,7 +71,7 @@ def _analyze_inner(symbol):
     now_lagos = datetime.now(LAGOS)
     if 0 <= now_lagos.hour < 5:
         return None
-    url = "https://query1.finance.yahoo.com/v8/finance/chart/"+symbol+"?range=1d&interval=2m"
+    url = "https://query1.finance.yahoo.com/v8/finance/chart/"+symbol+"?range=1d&interval=5m"
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     data = json.loads(urllib.request.urlopen(req, timeout=10).read())
     q = data["chart"]["result"][0]["indicators"]["quote"][0]
@@ -550,19 +549,21 @@ def analyze_pair(symbol):
         return _analyze_inner(symbol)
     except:
         return None
-def build_signal_msg(pair_name, trend, direction, strength, count=1):
+def build_signal_msg(pair_name, trend, direction, strength):
     now = datetime.now(LAGOS)
-    entry = now + timedelta(minutes=2)
+    entry = now+timedelta(minutes=2)
     entry = entry.replace(second=0, microsecond=0)
-    end = entry + timedelta(minutes=2)
-    arrow = "🟢 CALL (UP)" if direction == "BUY" else "🔴 PUT (DOWN)"
-    msg = "🔥 JIMX SIGNAL - " + str(count) + "/4\n\n"
-    msg += "Pair: " + pair_name + "\n"
-    msg += "Strength: " + str(strength) + "%\n"
-    msg += "Direction: " + arrow + "\n"
-    msg += "Time: " + entry.strftime('%I:%M %p') + "\n"
-    msg += "Expiry: 2 Min\n"
-    msg += "Entry: " + entry.strftime('%I:%M %p') + " - " + end.strftime('%I:%M %p')
+    l1 = entry+timedelta(minutes=2)
+    l2 = entry+timedelta(minutes=4)
+    l3 = entry+timedelta(minutes=6)
+    direction_display = "BUY" if direction == "BUY" else "SELL"
+    if strength >= 98:
+        advice = "Trade Advice: BIG (Level 1-3) - Filtered"
+    elif strength >= 96:
+        advice = "Trade Advice: HIGH (Level 1-2) - Filtered"
+    else:
+        advice = "Trade Advice: NORMAL (Level 1-2) - Filtered"
+    msg = "JIMX PREMIUM SIGNAL\n\n"+trend+" "+pair_name+" (Blitz - Live / OTC)\nExpiry: 2 Minutes\nEntry Time: "+entry.strftime('%I:%M %p')+"\nDirection: "+direction_display+"\nSignal Strength: "+str(strength)+"%\n"+advice+"\n\nMartingale Levels:\nLevel 1 -> "+l1.strftime('%I:%M %p')+"\nLevel 2 -> "+l2.strftime('%I:%M %p')+"\nLevel 3 -> "+l3.strftime('%I:%M %p')
     return msg
 async def find_strong_signal():
     global LAST_PAIR
@@ -574,9 +575,6 @@ async def find_strong_signal():
     random.shuffle(items)
     results = []
     for pair_name, symbol in items:
-        blocked, reason = is_pair_blocked(pair_name, 2)
-        if blocked:
-            continue
         res = await asyncio.to_thread(analyze_pair, symbol)
         if res is None:
             continue
@@ -585,14 +583,14 @@ async def find_strong_signal():
         return None
     results.sort(key=lambda x: x[1][2], reverse=True)
     for pair_name, res in results:
-        if True:
+        if pair_name != LAST_PAIR:
             LAST_PAIR = pair_name
             return pair_name, res
     LAST_PAIR = results[0][0]
     return results[0]
 
 async def auto_loop(app):
-    # 4x FOLLOW MODE - 4 signals per pair, win or loss
+    await asyncio.sleep(10)
     while True:
         try:
             if len(auto_users) > 0:
@@ -600,35 +598,21 @@ async def auto_loop(app):
                     await asyncio.sleep(60)
                     continue
                 found = await find_strong_signal()
-                if not found:
-                    await asyncio.sleep(30)
-                    continue
-                pair_name, (trend, direction, strength) = found
-                for count in range(1, 5):
-                    if count > 1:
-                        await asyncio.sleep(120)
-                        
-                                    
-                        sym = {"EUR/JPY": "EURJPY=X", "USD/JPY": "USDJPY=X", "GBP/JPY": "GBPJPY=X", "NZD/USD": "NZDUSD=X", "AUD/USD": "AUDUSD=X", "CAD/CHF": "CADCHF=X", "SOL/USD": "SOL-USD", "ETH/USD": "ETH-USD"}[pair_name]
-                        res = await analyze_pair(sym)
-
-                        trend2, direction2, strength2 = res if res else (trend, direction, strength)
-                        direction = direction2
-                        strength = strength2
-                        trend = trend2
-                    msg = build_signal_msg(pair_name, trend, direction, strength, count)
+                if found:
+                    pair_name, (trend, direction, strength) = found
+                    msg = build_signal_msg(pair_name, trend, direction, strength)
                     for uid in list(auto_users):
                         try:
-                            await app.bot.send_message(chat_id=uid, text=msg)
+                            await app.bot.send_message(chat_id=uid, text="AUTOMATIC SIGNAL:\n\n"+msg)
                         except:
                             pass
-                    
+                    await asyncio.sleep(300)
+                else:
+                    await asyncio.sleep(300)
+            else:
+                await asyncio.sleep(30)
         except:
-                    
-            pass
-
-        await asyncio.sleep(30)
-
+            await asyncio.sleep(60)
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Welcome to JimX IQ Signals!\n\nHow to get access:\n1. /create_account - Create your account using my link\n2. /verify YOUR_IQ_ID - Submit your IQ ID for verification\n3. Wait for admin approval\n4. /signal - Receive your signal\n5. /auto - Turn automatic signals ON/OFF\n\nNew: /win - Reset loss streak\n/loss - Record a loss (2 losses = 30min block)\n\nType /help to see all commands.")
 async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
