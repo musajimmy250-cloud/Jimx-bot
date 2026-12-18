@@ -536,7 +536,8 @@ def _analyze_inner(symbol):
             buy += 1
         else:
             sell += 1
-        if ema_calc(closes, 5) > ema_calc(closes, 13):
+      
+ if ema_calc(closes,5)>ema_calc(closes, 13):
         buy += 1
     else:
         sell += 1
@@ -544,7 +545,7 @@ def _analyze_inner(symbol):
         return None
     if vol_now < vol_avg:
         return None
-    if last != 0 and (atr/last*100) > 0.35:
+  if last != 0 and (atr/last*100) > 0.35:
         return None
     max_count = max(buy, sell)
     strength = get_strength(max_count)
