@@ -523,9 +523,9 @@ def _analyze_inner(symbol):
         tp_prev = (highs[-i-1]+lows[-i-1]+closes[-i-1])/3
         mf_val = tp_now*(volumes[-i] if i < len(volumes) else 0)
         if tp_now > tp_prev:
-            mfi_up += mf_val
+              mfi_up += mf_val
         else:
-            mfi_dn += mf_val
+              mfi_dn += mf_val
     mfi = 100-(100/(1+mfi_up/mfi_dn)) if mfi_dn != 0 else 50
     if mfi < 20:
         buy += 1
