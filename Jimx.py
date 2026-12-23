@@ -48,17 +48,14 @@ def get_rsi(prices, period=14):
     rs = avg_gain/avg_loss
     return 100-(100/(1+rs))
 def get_strength(count):
-    if count >= 43:
+    if count >= 46:
         return 98
-    if count >= 39:
+    elif count >= 44:
         return 96
-    if count >= 35:
-        return 94
-    if count >= 31:
-        return 88
-    if count >= 24:
-        return 86
-    return 0
+    elif count >= 41:
+        return 92
+    else:
+        return 0
 def is_blocked():
     global BLOCK_UNTIL
     if BLOCK_UNTIL is None:
