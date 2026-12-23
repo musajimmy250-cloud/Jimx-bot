@@ -79,6 +79,7 @@ def _analyze_inner(symbol):
     volumes = [c for c in q["volume"] if c is not None]
     opens = [c for c in q["open"] if c is not None]
     # 2nd source: TwelveData confirmation
+    td_ok = True
     try:
         td_symbol = symbol.replace("=X", "").replace("GBPJPY", "GBP/JPY").replace("EURJPY", "EUR/JPY").replace("NZDUSD", "NZD/USD").replace("AUDUSD", "AUD/USD")
         td_url = f"https://api.twelvedata.com/time_series?symbol={td_symbol}&interval=1min&outputsize=5&apikey={TWELVE_KEY}"
@@ -87,7 +88,7 @@ def _analyze_inner(symbol):
         if (closes[-1] > closes[-2]) != (td_closes[-1] > td_closes[-2]):
             return None
     except:
-        pass
+            td_ok = False
     if len(closes) < 50:
         return None
     buy = 0
