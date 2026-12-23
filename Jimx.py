@@ -534,9 +534,9 @@ def _analyze_inner(symbol):
             lower_wick = min(o, c)-l
             if max(upper_wick, lower_wick)/rng > 0.6:
                 return None
-    if buy >= 35 and buy >= sell:
+    if buy >= 41 and buy >= sell:
         return ("UP", "BUY", strength)
-    elif sell >= 35 and sell > buy:
+    elif sell >= 41 and sell > buy:
         return ("DOWN", "SELL", strength)
     else:
         return None
