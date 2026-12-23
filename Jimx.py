@@ -7,6 +7,7 @@ from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, ContextTypes, filters
 import pytz
 TOKEN = os.environ.get("TOKEN")
+TWELVE_KEY = os.environ.get("TWELVE_KEY")
 REFERRAL_LINK = "https://affiliate.iqoption.net/redir/?aff=834495&aff_model=revenue&afftrack="
 ADMIN_ID = 8614781262
 verified_users = set()
@@ -77,6 +78,16 @@ def _analyze_inner(symbol):
     lows = [c for c in q["low"] if c is not None]
     volumes = [c for c in q["volume"] if c is not None]
     opens = [c for c in q["open"] if c is not None]
+    # 2nd source: TwelveData confirmation
+    try:
+        td_symbol = symbol.replace("=X", "").replace("GBPJPY", "GBP/JPY").replace("EURJPY", "EUR/JPY").replace("NZDUSD", "NZD/USD").replace("AUDUSD", "AUD/USD")
+        td_url = f"https://api.twelvedata.com/time_series?symbol={td_symbol}&interval=1min&outputsize=5&apikey={TWELVE_KEY}"
+        td_data = json.loads(urllib.request.urlopen(td_url, timeout=10).read())
+        td_closes = [float(x["close"]) for x in td_data["values"]]
+        if (closes[-1] > closes[-2]) != (td_closes[-1] > td_closes[-2]):
+            return None
+    except:
+        pass
     if len(closes) < 50:
         return None
     buy = 0
