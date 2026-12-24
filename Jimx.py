@@ -8,6 +8,30 @@ from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, Con
 import pytz
 TOKEN = os.environ.get("TOKEN")
 TWELVE_KEY = os.environ.get("TWELVE_KEY")
+IQ_EMAIL = os.environ.get("IQ_EMAIL")
+IQ_PASSWORD = os.environ.get("IQ_PASSWORD")
+IQ_API = None
+LAST_IQ_OK = False
+
+def get_iq_api():
+    global IQ_API
+    if IQ_API is not None:
+        return IQ_API
+    try:
+        from iqoptionapi.stable_api import IQ_Option
+        api = IQ_Option(IQ_EMAIL, IQ_PASSWORD)
+        ok, reason = api.connect()
+        if not ok:
+            print("IQ login failed:", reason)
+            return None
+        api.change_balance("PRACTICE")
+        IQ_API = api
+        print("IQ login ok")
+        return IQ_API
+    except Exception as e:
+        print("IQ login error:", e)
+        return None
+
 REFERRAL_LINK = "https://affiliate.iqoption.net/redir/?aff=834495&aff_model=revenue&afftrack="
 ADMIN_ID = 8614781262
 verified_users = set()
