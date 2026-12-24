@@ -119,13 +119,18 @@ def _analyze_inner(symbol):
         api = get_iq_api() if not globals().get("IQ_TRIED") or IQ_API else None
         globals()["IQ_TRIED"] = True
         if api:
-            iq_symbol = symbol.replace("=X", "").replace("/", "").replace("^", "") + "-OTC"
-            iq_candles = api.get_candles(iq_symbol, 60, 2, api.get_server_timestamp())
-            if iq_candles and len(iq_candles) >= 2:
-                iq_ok = True
-                if (closes[-1] > closes[-2]) != (iq_candles[-1]["close"] > iq_candles[-2]["close"]):
-                    globals()["LAST_IQ_OK"] = iq_ok
-                    return None
+                        base_symbol = symbol.replace("=X", "").replace("/", "").replace("^", "")
+            iq_candles = None
+            for iq_symbol in [base_symbol, base_symbol + "-OTC"]:
+                iq_candles = api.get_candles(iq_symbol, 60, 2, api.get_server_timestamp())
+                if iq_candles and len(iq_candles) >= 2:
+                    print("IQ_OK", iq_symbol)
+                    if (closes[-1] > closes[-2]) == (iq_candles[-1]["close"] > iq_candles[-2]["close"]):
+                        iq_ok = True
+                        break
+            if iq_candles and len(iq_candles) >= 2 and not iq_ok:
+                globals()["LAST_IQ_OK"] = iq_ok
+                return None
     except Exception as e:
         print("IQ check error:", e)
     globals()["LAST_IQ_OK"] = iq_ok
