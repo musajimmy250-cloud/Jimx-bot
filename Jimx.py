@@ -100,22 +100,22 @@ def _analyze_inner(symbol):
     lows = [c for c in q["low"] if c is not None]
     volumes = [c for c in q["volume"] if c is not None]
     opens = [c for c in q["open"] if c is not None]
-            # 2nd source: TwelveData confirmation
+                # 2nd source: TwelveData confirmation
+    td_ok = False
+    try:
+        clean = symbol.replace("=X", "").replace("-USD", "USD").replace("^", "")
+        td_symbol = clean[:3] + "/" + clean[3:] if len(clean) == 6 and clean.isalpha() else clean
+        td_url = f"https://api.twelvedata.com/time_series?symbol={td_symbol}&interval=5min&outputsize=10&apikey={TWELVE_KEY}"
+        td_data = json.loads(urllib.request.urlopen(td_url, timeout=10).read())
+        if "values" not in td_data:
+            raise Exception(td_data.get("message", "No TD data"))
+        td_closes = [float(x["close"]) for x in reversed(td_data["values"])]
+        td_ok = (closes[-1] > closes[-5]) == (td_closes[-1] > td_closes[-5])
+        print("TD_OK", symbol, td_symbol, td_ok)
+    except Exception as e:
+        print("TD_FAIL", symbol, e)
         td_ok = False
-        try:
-            clean = symbol.replace("=X", "").replace("-USD", "USD").replace("^", "")
-            td_symbol = clean[:3] + "/" + clean[3:] if len(clean) == 6 and clean.isalpha() else clean
-            td_url = f"https://api.twelvedata.com/time_series?symbol={td_symbol}&interval=5min&outputsize=10&apikey={TWELVE_KEY}"
-            td_data = json.loads(urllib.request.urlopen(td_url, timeout=10).read())
-            if "values" not in td_data:
-                raise Exception(td_data.get("message", "No TD data"))
-            td_closes = [float(x["close"]) for x in reversed(td_data["values"])]
-            td_ok = (closes[-1] > closes[-5]) == (td_closes[-1] > td_closes[-5])
-            print("TD_OK", symbol, td_symbol, td_ok)
-        except Exception as e:
-            print("TD_FAIL", symbol, e)
-            td_ok = False
-        globals()["LAST_TD_OK"] = td_ok
+    globals()["LAST_TD_OK"] = td_ok
     iq_ok = False
     try:
         api = get_iq_api() if not globals().get("IQ_TRIED") or IQ_API else None
