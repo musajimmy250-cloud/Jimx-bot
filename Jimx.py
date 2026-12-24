@@ -568,7 +568,7 @@ def _analyze_inner(symbol):
         buy += 1
     else:
         sell += 1
-     print("SCORE", symbol, buy, sell, adx, vol_now, vol_avg, flush=True)
+    print("SCORE", symbol, buy, sell, adx, vol_now, vol_avg, flush=True)
     if adx < 30:
         return None
     if vol_now < vol_avg:
