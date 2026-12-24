@@ -129,6 +129,7 @@ def _analyze_inner(symbol):
     except Exception as e:
         print("IQ check error:", e)
     globals()["LAST_IQ_OK"] = iq_ok
+    print("IQ_OK", symbol, iq_ok, flush=True)
     if len(closes) < 50:
         return None
     buy = 0
