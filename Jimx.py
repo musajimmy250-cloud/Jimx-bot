@@ -621,8 +621,8 @@ def build_signal_msg(pair_name, trend, direction, strength):
     else:
         advice = "Trade Advice: NORMAL (Level 1-2) - Filtered"
     msg = "JIMX PREMIUM SIGNAL\n\n"+trend+" "+pair_name+" (Blitz - Live / OTC)\nExpiry: 2 Minutes\nEntry Time: "+entry.strftime('%I:%M %p')+"\nDirection: "+direction_display+"\nSignal Strength: "+str(strength)+"%\n"+advice+"\n\nMartingale Levels:\nLevel 1 -> "+l1.strftime('%I:%M %p')+"\nLevel 2 -> "+l2.strftime('%I:%M %p')+"\nLevel 3 -> "+l3.strftime('%I:%M %p')
-       msg += "\n" + ("✅✅✅" if globals().get("LAST_TD_OK") and globals().get("LAST_IQ_OK") else "✅✅" if globals().get("LAST_TD_OK") or globals().get("LAST_IQ_OK") else "✅")
-    return msg
+       
+    return msg + "\n" + ("✅✅✅" if globals().get("LAST_TD_OK") and globals().get("LAST_IQ_OK") else "✅✅" if globals().get("LAST_TD_OK") or globals().get("LAST_IQ_OK") else "✅")
 async def find_strong_signal():
     global LAST_PAIR
     is_news, _ = is_big_news_now()
