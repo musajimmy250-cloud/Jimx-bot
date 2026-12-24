@@ -122,9 +122,9 @@ def _analyze_inner(symbol):
                    base = symbol.replace("=X", "").replace("/", "").replace("^", "")
                    iq_candles = None
                    for iq_symbol in (base, base + "-OTC"):
-                iq_candles = api.get_candles(iq_symbol, 60, 2, api.get_server_timestamp())
-           if iq_candles and len(iq_candles) >= 2:
-                    break
+                        iq_candles = api.get_candles(iq_symbol, 60, 2, api.get_server_timestamp())
+                        if iq_candles and len(iq_candles) >= 2:
+                            break
     if iq_candles and len(iq_candles) >= 2:
                 iq_ok = True
                 if (closes[-1] > closes[-2]) != (iq_candles[-1]["close"] > iq_candles[-2]["close"]):
