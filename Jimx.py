@@ -632,7 +632,7 @@ async def find_strong_signal():
     for pair_name, symbol in items:
         print("SCAN", pair_name, symbol, flush=True)
         res = await asyncio.to_thread(analyze_pair, symbol)
-                print("RESULT", pair_name, res, flush=True)
+        print("RESULT", pair_name, res, flush=True)
         if res is None:
             continue
         results.append((pair_name, res))
