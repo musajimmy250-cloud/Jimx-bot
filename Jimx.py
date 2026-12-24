@@ -73,9 +73,9 @@ def get_rsi(prices, period=14):
     rs = avg_gain/avg_loss
     return 100-(100/(1+rs))
 def get_strength(count):
-    if count >= 46:
+    if count >= 44:
         return 98
-    elif count >= 44:
+    elif count >= 42:
         return 96
     elif count >= 41:
         return 92
