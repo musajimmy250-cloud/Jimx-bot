@@ -91,7 +91,7 @@ def is_blocked():
     return False
 def _analyze_inner(symbol):
     now_lagos = datetime.now(LAGOS)
-    if 0 <= now_lagos.hour < 0:
+    if 0 <= now_lagos.hour < 5:
         return None
     url = "https://query1.finance.yahoo.com/v8/finance/chart/"+symbol+"?range=1d&interval=5m"
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
@@ -119,13 +119,9 @@ def _analyze_inner(symbol):
         api = get_iq_api() if not globals().get("IQ_TRIED") or IQ_API else None
         globals()["IQ_TRIED"] = True
         if api:
-                   base = symbol.replace("=X", "").replace("/", "").replace("^", "")
-                   iq_candles = None
-                   for iq_symbol in (base, base + "-OTC"):
-                        iq_candles = api.get_candles(iq_symbol, 60, 2, api.get_server_timestamp())
-                        if iq_candles and len(iq_candles) >= 2:
-                            break
-    if iq_candles and len(iq_candles) >= 2:
+            iq_symbol = symbol.replace("=X", "").replace("/", "").replace("^", "") + "-OTC"
+            iq_candles = api.get_candles(iq_symbol, 60, 2, api.get_server_timestamp())
+            if iq_candles and len(iq_candles) >= 2:
                 iq_ok = True
                 if (closes[-1] > closes[-2]) != (iq_candles[-1]["close"] > iq_candles[-2]["close"]):
                     globals()["LAST_IQ_OK"] = iq_ok
@@ -133,7 +129,6 @@ def _analyze_inner(symbol):
     except Exception as e:
         print("IQ check error:", e)
     globals()["LAST_IQ_OK"] = iq_ok
-    print("IQ_OK", symbol, iq_ok, flush=True)
     if len(closes) < 50:
         return None
     buy = 0
