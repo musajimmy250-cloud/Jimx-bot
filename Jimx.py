@@ -31,6 +31,33 @@ def get_iq_api():
     except Exception as e:
         print("IQ login error:", e)
         return None
+LAST_OTC = False
+def fetch_otc_candles(symbol):
+    try:
+        base = symbol.replace("=X", "").replace("-", "")
+        if base in ["SOLUSD", "ETHUSD"]:
+            return None
+        api = get_iq_api()
+        if not api:
+            return None
+        candles = api.get_candles(base + "-OTC", 300, 200, int(datetime.now().timestamp()))
+        if not candles or len(candles) < 60:
+            print("OTC no candle:", base)
+            return None
+        last_time = candles[-1].get("to", candles[-1].get("from", 0))
+        if datetime.now().timestamp() - last_time > 900:
+            print("OTC stale:", base)
+            return None
+        opens = [c["open"] for c in candles]
+        closes = [c["close"] for c in candles]
+        highs = [c["max"] for c in candles]
+        lows = [c["min"] for c in candles]
+        volumes = [c.get("volume", 0) or 0 for c in candles]
+        print("OTC MODE:", base, len(candles), "candles")
+        return opens, closes, highs, lows, volumes
+    except Exception as e:
+        print("OTC fetch error:", symbol, e)
+        return None
 
 REFERRAL_LINK = "https://affiliate.iqoption.net/redir/?aff=834495&aff_model=revenue&afftrack="
 ADMIN_ID = 8614781262
