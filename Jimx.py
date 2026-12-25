@@ -140,6 +140,7 @@ def _analyze_inner(symbol):
         globals()["IQ_TRIED"] = True
         if api:
             base_symbol = symbol.replace("=X", "").replace("/", "").replace("^", "")
+.replace("-", "")
             iq_candles = None
             for iq_symbol in [base_symbol, base_symbol + "-OTC"]:
                 iq_candles = api.get_candles(iq_symbol, 60, 2, api.get_server_timestamp())
