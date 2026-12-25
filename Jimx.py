@@ -682,7 +682,7 @@ async def find_strong_signal():
     is_news, _ = is_big_news_now()
     if is_news:
         return None
-    pairs_map = {"EUR/JPY": "EURJPY=X", "USD/JPY": "USDJPY=X", "GBP/JPY": "GBPJPY=X", "NZD/USD": "NZDUSD=X", "AUD/USD": "AUDUSD=X", "CAD/CHF": "CADCHF=X", "SOL/USD": "SOL-USD", "ETH/USD": "ETH-USD", "EUR/USD": "EURUSD=X", "GBP/USD": "GBPUSD=X"}
+    pairs_map = {"EUR/JPY": "EURJPY=X", "USD/JPY": "USDJPY=X", "GBP/JPY": "GBPJPY=X", "NZD/USD": "NZDUSD=X", "AUD/USD": "AUDUSD=X", "CAD/CHF": "CADCHF=X", "SOL/USD": "SOL-USD", "ETH/USD": "ETH-USD", "EUR/USD": "EURUSD=X", "GBP/USD": "GBPUSD=X","USD/CAD": "USDCAD=X", "EUR/GBP": "EURGBP=X"}
     items = list(pairs_map.items())
     random.shuffle(items)
     results = []
