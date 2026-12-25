@@ -89,6 +89,24 @@ def is_blocked():
         return True
     BLOCK_UNTIL = None
     return False
+def confirm_td(symbol, closes):
+    try:
+        clean = symbol.replace("=X", "").replace("-USD", "").replace("^", "")
+        td_symbol = clean[:3] + "/" + clean[3:] if len(clean) == 6 and clean.isalpha() else clean
+        url = f"https://api.twelvedata.com/time_series?symbol={td_symbol}&interval=5min&outputsize=10&apikey={TWELVE_KEY}"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        td_data = json.loads(urllib.request.urlopen(req, timeout=10).read())
+        if "values" not in td_data:
+            raise Exception(td_data.get("message", "No TD data"))
+        td_closes = [float(x["close"]) for x in reversed(td_data["values"])]
+        td_ok = (closes[-1] > closes[-5]) == (td_closes[-1] > td_closes[-5])
+        print("TD_CONFIRM", symbol, td_ok, flush=True)
+    except Exception as e:
+        print("TD_FAIL", symbol, e, flush=True)
+        td_ok = False
+    globals()["LAST_TD_OK"] = td_ok
+    return td_ok
+
 def _analyze_inner(symbol):
     
     url = "https://query1.finance.yahoo.com/v8/finance/chart/"+symbol+"?range=1d&interval=5m"
@@ -102,7 +120,7 @@ def _analyze_inner(symbol):
     opens = [c for c in q["open"] if c is not None]
                 # 2nd source: TwelveData confirmation
     td_ok = False
-    try:
+    if False:
         clean = symbol.replace("=X", "").replace("-USD", "USD").replace("^", "")
         td_symbol = clean[:3] + "/" + clean[3:] if len(clean) == 6 and clean.isalpha() else clean
         td_url = f"https://api.twelvedata.com/time_series?symbol={td_symbol}&interval=5min&outputsize=10&apikey={TWELVE_KEY}"
@@ -112,8 +130,8 @@ def _analyze_inner(symbol):
         td_closes = [float(x["close"]) for x in reversed(td_data["values"])]
         td_ok = (closes[-1] > closes[-5]) == (td_closes[-1] > td_closes[-5])
         print("TD_OK", symbol, td_symbol, td_ok)
-    except Exception as e:
-        print("TD_FAIL", symbol, e)
+    else:
+        pass
         td_ok = False
     globals()["LAST_TD_OK"] = td_ok
     iq_ok = False
@@ -594,6 +612,8 @@ def _analyze_inner(symbol):
             lower_wick = min(o, c)-l
             if max(upper_wick, lower_wick)/rng > 0.6:
                 return None
+        if buy >= 41 or sell >= 41:
+            confirm_td(symbol, closes)
     if buy >= 41 and buy >= sell:
         return ("UP", "BUY", strength)
     elif sell >= 41 and sell > buy:
