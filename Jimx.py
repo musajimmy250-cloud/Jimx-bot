@@ -150,7 +150,7 @@ def _analyze_inner(symbol):
                         break
             if iq_candles and len(iq_candles) >= 2 and not iq_ok:
                 globals()["LAST_IQ_OK"] = iq_ok
-                return None
+                
     except Exception as e:
         print("IQ check error:", e)
     globals()["LAST_IQ_OK"] = iq_ok
