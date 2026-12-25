@@ -145,6 +145,12 @@ def _analyze_inner(symbol):
     lows = [c for c in q["low"] if c is not None]
     volumes = [c for c in q["volume"] if c is not None]
     opens = [c for c in q["open"] if c is not None]
+    ts = data["chart"]["result"][0].get("timestamp") or []
+    if len(closes) < 50 or (ts and datetime.now().timestamp() - ts[-1] > 900):
+        otc = fetch_otc_candles(symbol)
+        if otc:
+            opens, closes, highs, lows, volumes = otc
+            print("OTC MODE:", symbol, flush=True)
                 # 2nd source: TwelveData confirmation
     td_ok = False
     if False:
