@@ -735,7 +735,7 @@ async def auto_loop(app):
                     await asyncio.sleep(300)
             else:
                 await asyncio.sleep(30)
-                except Exception as e:
+          except Exception as e:
             print("auto_loop error:", e)
             await asyncio.sleep(60)
                     
