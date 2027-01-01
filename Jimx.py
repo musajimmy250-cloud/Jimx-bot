@@ -12,6 +12,15 @@ IQ_EMAIL = os.environ.get("IQ_EMAIL")
 IQ_PASSWORD = os.environ.get("IQ_PASSWORD")
 IQ_API = None
 LAST_IQ_OK = False
+web_app = Flask(__name__)
+
+@web_app.route("/")
+def home():
+    return "Jimx Bot is alive"
+
+def keep_alive():
+    port = int(os.environ.get("PORT", 10000))
+    web_app.run(host="0.0.0.0", port=port)
 
 def get_iq_api():
     global IQ_API
@@ -726,8 +735,10 @@ async def auto_loop(app):
                     await asyncio.sleep(300)
             else:
                 await asyncio.sleep(30)
-        except:
+                except Exception as e:
+            print("auto_loop error:", e)
             await asyncio.sleep(60)
+                    
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Welcome to JimX IQ Signals!\n\nHow to get access:\n1. /create_account - Create your account using my link\n2. /verify YOUR_IQ_ID - Submit your IQ ID for verification\n3. Wait for admin approval\n4. /signal - Receive your signal\n5. /auto - Turn automatic signals ON/OFF\n\nNew: /win - Reset loss streak\n/loss - Record a loss (2 losses = 30min block)\n\nType /help to see all commands.")
 async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -845,8 +856,10 @@ if __name__ == "__main__":
     app.add_handler(CommandHandler("approve", approve))
     app.add_handler(CommandHandler("reject", reject))
     app.add_handler(CommandHandler("signal", signal))
-    app.add_handler(CommandHandler("win", win_cmd))
-    app.add_handler(CommandHandler("loss", loss_cmd))
+app.add_handler(CommandHandler("win", win_cmd))
+app.add_handler(CommandHandler("loss", loss_cmd))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, chat_reply))
-    print("JimX Final 48+7 is running...")
-    app.run_polling()
+Thread(target=keep_alive, daemon=True).start()
+
+print("JimX Final 48+7 is running...")
+app.run_polling()
